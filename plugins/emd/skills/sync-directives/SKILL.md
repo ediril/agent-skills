@@ -29,19 +29,20 @@ projects directly inside the session's folder.
 
 - **Projects:** every top-level folder of the projects folder that has an
   `AGENTS.md` or one of the [other directive files](#other-directive-files),
-  plus the ai.tools checkout, which is a project like any other. If the user
+  plus the `agent-skills` checkout, which is a project like any other. If the user
   names projects, read and write only those. If a project has no
   `AGENTS.md`, outbound proposes one.
 - **Master file:** `directives/AGENTS.md` in the user's local checkout of the
-  ai.tools repo, normally `ai.tools/` in the projects folder. Use the
+  `agent-skills` repo, normally `agent-skills/` in the projects folder. Use the
   checkout, not the installed plugin copy. The master file is separate from
   the repo's own `AGENTS.md`. If there is no checkout in the projects folder,
   ask the user where it is.
 - **Claude memory folders:** `~/.claude/projects/<folder>/memory/`, where
   `<folder>` is the project's absolute path with every character other than
-  a letter or digit replaced by `-`. For example, `/Users/me/code/ai.tools`
-  maps to `-Users-me-code-ai-tools`. Claude Code reads a project's
-  `AGENTS.md` directly, so no directive belongs in these folders.
+  a letter or digit replaced by `-`. For example, `/Users/me/code/agent-skills`
+  maps to `-Users-me-code-agent-skills`. Antigravity, Claude Code, and Codex all
+  read a project's `AGENTS.md` directly, so no directive belongs in these
+  folders.
 
 Before you start, check the session's folder. If it is itself a project (it
 has a `.git` folder or an `AGENTS.md`), or it holds fewer than two projects,
@@ -62,7 +63,7 @@ Master file format:
 ```markdown
 # Shared directives
 
-Last sync: 2026-11-19 21:30
+Last sync: 2026-11-19 21:30 -0500
 
 ## Working Style
 
@@ -77,21 +78,24 @@ Last sync: 2026-11-19 21:30
 
 If the master file does not exist, follow [First run](#first-run).
 
-## How Claude Code reads the directives
+## How the tools read the directives
 
-Claude Code reads a project's `AGENTS.md` directly, in full, when there is
-no `CLAUDE.md` or `CLAUDE.local.md` in the project or a folder above it.
-Codex reads `AGENTS.md` too, so one file serves both tools. Two things get
-in the way:
+Antigravity, Claude Code, and Codex all read a project's `AGENTS.md`
+directly, so one file serves all three tools. Three things get in the way:
 
 - **Another instruction file.** A `CLAUDE.md` or `CLAUDE.local.md` makes
-  Claude Code read that file instead of `AGENTS.md`. See
-  [Other directive files](#other-directive-files).
-- **Auto memory.** Claude keeps its own notes in the project's memory folder
-  and loads them into every session, next to `AGENTS.md`. The user keeps
-  every directive in `AGENTS.md` instead, so auto memory stays off. On every
-  run, read `~/.claude/settings.json`. If it does not set
+  Claude Code read that file instead of `AGENTS.md`. A `GEMINI.md` is read
+  alongside `AGENTS.md` in Antigravity, splitting rules across two files.
+  See [Other directive files](#other-directive-files).
+- **Claude auto memory.** Claude keeps its own notes in the project's memory
+  folder and loads them into every session, next to `AGENTS.md`. The user
+  keeps every directive in `AGENTS.md` instead, so auto memory stays off. On
+  every run, read `~/.claude/settings.json` if it exists. If it does not set
   `"autoMemoryEnabled": false`, add that setting to the change set.
+- **Antigravity file size cap.** Antigravity caps each rule file at 24,000
+  bytes and truncates on line boundaries above that. If any project's
+  `AGENTS.md` (before or after the proposed edits) exceeds 24,000 bytes,
+  warn the user in the change set.
 
 ## Other directive files
 
@@ -100,7 +104,8 @@ belong in its `AGENTS.md`, so the sync consolidates these files into it:
 
 - In the project: `CLAUDE.md`, `GEMINI.md`, `.cursorrules`, `.cursor/rules/`,
   `.windsurfrules`, `.clinerules`, and `.github/copilot-instructions.md`.
-- In the project's Claude memory folder: every file, `MEMORY.md` included.
+- In the project's Claude memory folder: every file, `MEMORY.md` included,
+  ignoring OS metadata files such as `.DS_Store`.
 
 For each file you find:
 
@@ -112,10 +117,10 @@ For each file you find:
   other addition. If a directive contradicts `AGENTS.md`, quote both and ask
   which holds.
 - Propose removing every one of these files once its directives are in
-  `AGENTS.md`, symlinks and import-only `CLAUDE.md` files included. Claude
-  Code and Codex read `AGENTS.md` directly, so these files are not needed.
-  A copy in the memory folder also loads the directives a second time, cut
-  off after 200 lines.
+  `AGENTS.md`, symlinks and import-only `CLAUDE.md` files included.
+  Antigravity, Claude Code, and Codex read `AGENTS.md` directly, so these
+  files are not needed. A copy in the memory folder also loads the
+  directives a second time in Claude Code, cut off after 200 lines.
 - If the user wants to keep a project's `CLAUDE.md`, recommend replacing its
   content with the import line `@AGENTS.md`, after its directives are in
   `AGENTS.md`. Claude Code then still reads `AGENTS.md`, once. If it already
@@ -134,9 +139,17 @@ For each project:
 1. Read `AGENTS.md` and consolidate any
    [other directive files](#other-directive-files).
 2. Read the project's changes to it since the last sync:
+   - If the project is not a git repository, skip the git checks, compare
+     its `AGENTS.md` directly against the master, and note in the report
+     that removals can't be distinguished from directives it never had.
    - Committed: `git -C <project> log --since="<last sync>" -p -- AGENTS.md`
    - Uncommitted: `git -C <project> diff HEAD -- AGENTS.md`. Mention
      uncommitted edits in the report.
+   - **Skip the previous sync's own commit:** because the user commits after
+     a sync finishes, the earliest commit after `Last sync` is often the
+     previous sync's outbound commit. Check its message and diff against the
+     pre-run master, and ignore hunks that only applied the previous sync
+     rather than treating them as new project edits.
 3. Skip changes to project-specific directives. If you can't tell whether a
    directive is shared or project-specific, ask.
 4. Sort each change to a shared directive:
@@ -150,7 +163,7 @@ For each project:
      is ambiguous, so always ask: drop it everywhere, or just here?
 
 Also read the changes to the master file since the last sync, committed and
-uncommitted, in the ai.tools checkout. The user may have edited it directly.
+uncommitted, in the `agent-skills` checkout. The user may have edited it directly.
 
 Ask questions as they come up while you read, a few at a time. Do not
 hold them all to the end.
@@ -179,7 +192,9 @@ compare every master directive with the project's file:
     variant. Leave it alone, and list it in the change set.
 - **Missing:** search the project's full history for the directive in any
   wording, committed and uncommitted: `git -C <project> log -p -- AGENTS.md`
-  and `git -C <project> diff HEAD -- AGENTS.md`.
+  and `git -C <project> diff HEAD -- AGENTS.md` (if the project is not a git
+  repository, skip the history search, decide fit fresh, and note in Confirm
+  that past removals could not be checked).
   - If the project had it and removed it, respect the removal. Do not
     re-add it.
   - If the project never had it, decide whether it fits this project, using
@@ -205,7 +220,10 @@ Before you write anything, show the change set:
 - **Per project:** each directive to add, update, or remove, and its target
   section, and each other directive file to consolidate and remove.
 - **Settings:** adding `"autoMemoryEnabled": false` to
-  `~/.claude/settings.json`, if it is not set.
+  `~/.claude/settings.json`, if the file exists and the key is not set.
+- **Warnings:** any project's `AGENTS.md` over Antigravity's 24,000-byte
+  limit, any `CLAUDE.local.md`, and any non-git projects whose past removals
+  could not be checked.
 - **Left alone:** local variants, respected removals, and directives
   judged not to fit, each with a one-line reason.
 
@@ -215,7 +233,7 @@ in or out of a project.
 ## 4. Apply
 
 1. Update the master file, including the `Last sync` time (local time, to
-   the minute).
+   the minute, with numeric timezone offset, e.g. `2026-12-22 01:05 -0500`).
 2. Edit each project's `AGENTS.md`:
    - Put each addition in the section that matches it by meaning. Follow the
      file's heading style, bullet style, and line wrapping. Create a section
@@ -229,7 +247,7 @@ in or out of a project.
 5. Do not commit unless the user asks. Remind the user that each project's
    history is the record that the next sync reads. A sync's edits and
    decisions only count once they are committed. This includes the master
-   file in ai.tools.
+   file in `agent-skills`.
 
 ## 5. Verify
 
@@ -237,12 +255,13 @@ in or out of a project.
    Every hunk must match an approved change, and no project-specific line may
    change. Fix any hunk that does not match.
 2. Check that every directive from a removed file is in `AGENTS.md`, that
-   the memory folders hold no files, and that `~/.claude/settings.json`
-   still parses and sets `"autoMemoryEnabled": false`.
+   the memory folders hold no directive or note files (ignoring OS metadata
+   files such as `.DS_Store`), and that `~/.claude/settings.json` (if
+   present) still parses and sets `"autoMemoryEnabled": false`.
 3. Report each project: the directives added, updated, and removed, with a
    short name for each, and the projects left unchanged.
 4. End with a ready-to-paste commit message for each changed project and
-   one for the master file in ai.tools, with no attribution trailer. Use
+   one for the master file in `agent-skills`, with no attribution trailer. Use
    each project's subject style from its `git log`. If a project has other
    uncommitted changes, say so, and say which files the message covers.
 

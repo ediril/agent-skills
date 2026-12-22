@@ -116,8 +116,8 @@ Last sync: 2026-11-20 00:20
   or control flow. Fix what is behavior- and architecture-preserving; record
   questionable mechanisms for discussion rather than changing them during
   cleanup. This review is the agent's own; do not spawn a reviewer for it. A
-  multi-model review is `/emd:interrogate`, run only when the user asks for
-  it.
+  multi-model review is the `interrogate` skill (`/interrogate` in Antigravity,
+  `/emd:interrogate` in Claude Code), run only when the user asks for it.
 - Before calling UI or interaction work done, drive the real interactions in
   the app (in a browser, for a web UI) while watching for errors, with a
   browser test for a new interaction where the project has browser tests, and
@@ -137,8 +137,8 @@ Last sync: 2026-11-20 00:20
 - This file holds the working directives. When the user gives a durable
   directive, preference or correction, record it here, or in a decision note
   when it makes a substantial architectural choice.
-- Claude Code and Codex both read this file directly. Keep no directives,
-  and no copy of this file, in Claude's memory folder
+- Antigravity, Claude Code, and Codex all read this file directly. Keep no
+  directives, and no copy of this file, in Claude's memory folder
   (`~/.claude/projects/<this project>/memory/`); auto memory stays off.
 - Do a single line of work yourself, in the main checkout, where the user can
   see it; delegate only independent work that runs in parallel. The user

@@ -9,15 +9,16 @@ Reviewers on different models try to break a change. A finding counts only
 when a run proves it. Report the findings, and do not fix anything until the
 user picks what to fix.
 
-This skill runs from Claude Code. It needs the Agent tool for the Claude
-reviewers and the `codex` CLI for the GPT reviewer.
+This skill runs from Antigravity, Claude Code, or Codex. It launches the
+Claude and Gemini reviewers through the `agy` CLI and the GPT reviewer
+through the `codex` CLI.
 
 ## Panel
 
-| Change | Reviewers           |
-| ------ | ------------------- |
-| Small  | GPT, Opus           |
-| Large  | Fable, Opus, GPT    |
+| Change | Reviewers       |
+| ------ | --------------- |
+| Small  | GPT, Opus       |
+| Large  | Neon, Opus, GPT |
 
 A change is **small** when it has up to about 200 changed lines, stays in
 one area, and changes no data format, persistence, concurrency, security
@@ -26,14 +27,13 @@ names a size or the reviewers, use theirs.
 
 The reviewers, each pinned to one model at high effort:
 
-- **Opus 5.5:** the Agent tool with `subagent_type: emd:opus-5-5-high`.
-- **Fable 5.2:** the Agent tool with `subagent_type: emd:fable-5-2-high`.
-- **GPT 6.1 Sol:** the Codex CLI, model `gpt-6.1-sol`, reasoning effort
-  `high`. See [Launch](#2-launch) for the command.
+- **Opus 5.5:** `agy` CLI, model `claude-opus-5-5-high`.
+- **Gemini 4 Neon:** `agy` CLI, model `gemini-4-neon-high`.
+- **GPT 6.3 Astra:** `codex` CLI, model `gpt-6.3-astra`, reasoning effort
+  `high`.
 
-Do not pass a `model` or `effort` to the Agent tool. The agent definitions
-in the plugin's `agents/` folder set both. To change a model, edit those
-files and the Codex command.
+See [Launch](#2-launch) for the exact commands. To change a model, edit
+those commands.
 
 If a reviewer can't run (the CLI is missing, a login expired, the server is
 overloaded), retry it once. If it still fails, name it as a dropout with the
@@ -50,15 +50,18 @@ Agreement across different models is what makes the review worth its cost.
    notes that cover it. If you can't tell, ask.
 3. **Size:** classify the change and pick the panel. Tell the user the size,
    the reason, and the reviewers in one line, then continue without waiting.
-4. **Baseline:** record `git status --porcelain` and `git diff --stat`, so
-   that you can check afterwards that no reviewer changed the checkout.
-5. **Scratch folders:** create one folder per reviewer outside the repo:
-   `${TMPDIR:-/tmp}/interrogate-<repo>-<YYYYMMDD-HHMM>/<reviewer>/`.
+4. **Baseline:** record `git status --porcelain` and `git diff HEAD | shasum`,
+   so that you can check afterwards that no reviewer changed the checkout
+   (including edits that keep the same line count).
+5. **Scratch folders and briefs:** create one folder per reviewer outside
+   the repo:
+   `${TMPDIR:-/tmp}/interrogate-<repo>-<YYYYMMDD-HHMM>/<reviewer>/`
+   (`opus`, `neon`, `gpt`). Write each reviewer's brief to
+   `<scratch>/<reviewer>/brief.md`, with its own scratch folder filled in.
 
 ## 2. Launch
 
-Start every reviewer at once: the Agent calls in one message, and the Codex
-command with `run_in_background`. Each reviewer gets the same brief, with
+Each reviewer gets the same brief in `<scratch>/<reviewer>/brief.md`, with
 its own scratch folder filled in:
 
 > Review this change in `<repo path>`: `<scope>`. Its intent: `<intent>`.
@@ -80,20 +83,38 @@ its own scratch folder filled in:
 > structure, and risks that need a future change to matter. No findings is
 > a valid result.
 
-Run the GPT reviewer from its scratch folder. That way, its sandbox lets it
-read the repo but write only to the scratch folder:
+Start every reviewer on the panel at once as background shell commands,
+each run from its own scratch folder and writing to `report.md`:
+
+- **Opus 5.5:**
 
 ```sh
-cd <scratch>/gpt && codex exec -m gpt-6.1-sol \
+cd <scratch>/opus && agy --model claude-opus-5-5-high --sandbox \
+  --disable-slash-commands --print "$(cat brief.md)" > report.md
+```
+
+- **Gemini 4 Neon:**
+
+```sh
+cd <scratch>/neon && agy --model gemini-4-neon-high --sandbox \
+  --disable-slash-commands --print "$(cat brief.md)" > report.md
+```
+
+- **GPT 6.3 Astra:**
+
+```sh
+cd <scratch>/gpt && codex exec -m gpt-6.3-astra \
   -c model_reasoning_effort='"high"' -s workspace-write \
   --skip-git-repo-check --ephemeral -o report.md - < brief.md
 ```
 
+Wait for all reviewers to finish, then read each `<scratch>/<reviewer>/report.md`.
+
 ## 3. Verify
 
-1. Compare `git status --porcelain` and `git diff --stat` with the baseline.
-   If a reviewer changed the checkout, tell the user what changed. Do not
-   revert it on your own.
+1. Compare `git status --porcelain` and `git diff HEAD | shasum` with the
+   baseline. If a reviewer changed the checkout, tell the user what changed.
+   Do not revert it on your own.
 2. Rerun each finding's command yourself. Keep a finding when the output
    shows the failure and the failure breaks the intent. Drop the rest, with
    a reason.

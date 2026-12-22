@@ -1,21 +1,22 @@
 {
-  "name": "ai-tools",
+  "name": "ediril-skills",
   "owner": {
     "name": "Emrah Diril"
   },
-  "description": "Personal agent skills for Claude Code and Codex.",
+  "description": "Personal agent skills for Antigravity, Claude Code, and Codex.",
   "plugins": [
     {
       "name": "emd",
       "source": "./plugins/emd",
-      "description": "Personal agent skills: sync shared AGENTS.md directives across projects, and run multi-model adversarial reviews.",
-      "homepage": "https://github.com/ediril/ai.tools",
+      "description": "Personal agent skills: sync shared AGENTS.md directives across projects, run multi-model adversarial reviews, and draft project posts.",
+      "homepage": "https://github.com/ediril/agent-skills",
       "keywords": [
         "agents-md",
         "directives",
         "sync",
         "code-review",
-        "interrogate"
+        "interrogate",
+        "project-posts"
       ]
     }
   ]

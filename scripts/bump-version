@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Bump a plugin's version in both tool manifests and open a changelog entry.
+"""Bump a plugin's version in all tool manifests and open a changelog entry.
 
 Usage: scripts/bump-version <plugin> [major]
 
@@ -21,11 +21,22 @@ START = re.compile(r"^Major version (\d+) started on (\d{4}-\d{2}-\d{2})\.$", re
 def main():
     if len(sys.argv) not in (2, 3) or (len(sys.argv) == 3 and sys.argv[2] != "major"):
         sys.exit(__doc__.strip())
-    plugin_dir = ROOT / "plugins" / sys.argv[1]
+    plugin_name = sys.argv[1]
+    plugin_dir = ROOT / "plugins" / plugin_name
+    if not plugin_dir.is_dir():
+        sys.exit(f"Plugin not found: {plugin_dir.relative_to(ROOT)}")
+
     new_major = len(sys.argv) == 3
-    manifests = [plugin_dir / ".claude-plugin" / "plugin.json",
-                 plugin_dir / ".codex-plugin" / "plugin.json"]
+    manifests = [
+        plugin_dir / ".antigravity-plugin" / "plugin.json",
+        plugin_dir / ".claude-plugin" / "plugin.json",
+        plugin_dir / ".codex-plugin" / "plugin.json",
+    ]
     changelog = plugin_dir / "CHANGELOG.md"
+    for path in [*manifests, changelog]:
+        if not path.is_file():
+            sys.exit(f"Missing required file: {path.relative_to(ROOT)}")
+
     text = changelog.read_text()
     today = datetime.date.today()
 
@@ -57,7 +68,7 @@ def main():
     text = text.replace("\n## ", f"\n{entry}## ", 1) if "\n## " in text else text.rstrip("\n") + "\n\n" + entry
     changelog.write_text(text)
 
-    print(f"{sys.argv[1]}: {current} -> {new}. Fill in {changelog.relative_to(ROOT)}.")
+    print(f"{plugin_name}: {current} -> {new}. Fill in {changelog.relative_to(ROOT)}.")
 
 
 if __name__ == "__main__":

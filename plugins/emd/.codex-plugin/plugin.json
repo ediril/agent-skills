@@ -1,23 +1,24 @@
 {
   "name": "emd",
-  "version": "0.1.4",
-  "description": "Personal agent skills: sync shared AGENTS.md directives across projects, and run multi-model adversarial reviews.",
+  "version": "0.33.1",
+  "description": "Personal agent skills: sync shared AGENTS.md directives across projects, run multi-model adversarial reviews, and draft project posts.",
   "author": {
     "name": "Emrah Diril"
   },
-  "homepage": "https://github.com/ediril/ai.tools",
-  "repository": "https://github.com/ediril/ai.tools",
+  "homepage": "https://github.com/ediril/agent-skills",
+  "repository": "https://github.com/ediril/agent-skills",
   "keywords": [
     "agents-md",
     "directives",
     "sync",
     "code-review",
-    "interrogate"
+    "interrogate",
+    "project-posts"
   ],
   "skills": "./skills/",
   "interface": {
     "displayName": "emd",
-    "shortDescription": "Directive sync and multi-model review",
+    "shortDescription": "Directive sync, multi-model review, and project posts",
     "developerName": "Emrah Diril",
     "category": "Developer Tools",
     "capabilities": [
@@ -27,7 +28,8 @@
     ],
     "defaultPrompt": [
       "Sync the shared directives across my projects.",
-      "Interrogate the current change."
+      "Interrogate the current change.",
+      "Find recent project work worth posting about."
     ]
   }
 }

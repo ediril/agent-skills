@@ -2,6 +2,30 @@
 
 Major version 0 started on 2026-11-19.
 
+## 0.33.1 (2026-12-22)
+
+- Renamed the repository from `ai.tools` to `agent-skills` (marketplace
+  `ediril-skills`) for cleaner `npx skills add ediril/agent-skills` and
+  `skills.sh` publishing.
+- Added Antigravity plugin packaging (`.antigravity-plugin/plugin.json`) so
+  `emd` installs and validates natively in Antigravity alongside Claude Code
+  and Codex.
+- Added the `project-posts` skill: scans a single repository or a folder of
+  projects for recent work worth sharing and drafts short posts for X,
+  Threads, Substack Notes, and LinkedIn (read-only).
+- Rebuilt `interrogate` around a unified CLI panel so it works identically
+  from Antigravity, Claude Code, and Codex: Opus 5.5 (`claude-opus-5-5-high`)
+  and Gemini 4 Neon (`gemini-4-neon-high`) through `agy --print`, and GPT 6.3
+  Astra (`gpt-6.3-astra`, high effort) through `codex exec`. Removed the
+  Claude-only `agents/` definitions, made writing each reviewer's `brief.md`
+  explicit, and strengthened the baseline check to hash `git diff HEAD`.
+- Updated `sync-directives`: added Antigravity awareness (including a warning
+  when any `AGENTS.md` exceeds Antigravity's 24,000-byte rule cap), ignored
+  OS metadata files such as `.DS_Store` when scanning and verifying Claude
+  memory folders, included a numeric timezone offset in `Last sync`, skipped
+  the previous sync's own outbound commit when reading `--since` logs, and
+  handled non-git project folders without failing.
+
 ## 0.1.4 (2026-11-20)
 
 - The sync now proposes deleting every project `CLAUDE.md`, including a

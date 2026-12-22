@@ -1,0 +1,25 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "emd",
+  "displayName": "emd",
+  "version": "0.33.1",
+  "description": "Personal agent skills: sync shared AGENTS.md directives across projects, run multi-model adversarial reviews, and draft project posts.",
+  "suggestedPrompts": [
+    "Sync the shared directives across my projects.",
+    "Interrogate the current change.",
+    "Find recent project work worth posting about."
+  ],
+  "author": {
+    "name": "Emrah Diril"
+  },
+  "homepage": "https://github.com/ediril/agent-skills",
+  "repository": "https://github.com/ediril/agent-skills",
+  "keywords": [
+    "agents-md",
+    "directives",
+    "sync",
+    "code-review",
+    "interrogate",
+    "project-posts"
+  ]
+}

@@ -1,4 +1,4 @@
-# ai.tools
+# agent-skills
 
 ## Design And Implementation
 
@@ -103,8 +103,8 @@
   or control flow. Fix what is behavior- and architecture-preserving; record
   questionable mechanisms for discussion rather than changing them during
   cleanup. This review is the agent's own; do not spawn a reviewer for it. A
-  multi-model review is `/emd:interrogate`, run only when the user asks for
-  it.
+  multi-model review is the `interrogate` skill (`/interrogate` in Antigravity,
+  `/emd:interrogate` in Claude Code), run only when the user asks for it.
 
 ## Collaboration And Continuity
 
@@ -114,10 +114,9 @@
 - This file holds the working directives. When the user gives a durable
   directive, preference or correction, record it here, or in a decision note
   when it makes a substantial architectural choice.
-- The agent's memory file
-  (`~/.claude/projects/<this project>/memory/MEMORY.md`) is an exact copy of
-  this file, or a link to it: whenever one changes, update the other to match.
-  Keep no directives in separate memory files.
+- Antigravity, Claude Code, and Codex all read this file directly. Keep no
+  directives, and no copy of this file, in Claude's memory folder
+  (`~/.claude/projects/<this project>/memory/`); auto memory stays off.
 - Do a single line of work yourself, in the main checkout, where the user can
   see it; delegate only independent work that runs in parallel. The user
   cannot see what a subagent does. Use a separate worktree only for work that
@@ -170,21 +169,25 @@
 
 ## This Repo
 
-- This repo is a plugin marketplace for Claude Code and Codex. Each plugin
-  has a manifest for each tool, in `.claude-plugin/` and `.codex-plugin/`,
-  and both marketplace files list it. Keep names, paths, and descriptions
-  the same in all of them, and run `claude plugin validate .` after changing
-  any of them.
+- This repo is a plugin repository and marketplace for Antigravity, Claude
+  Code, and Codex. Each plugin has a manifest for each tool, in
+  `.antigravity-plugin/`, `.claude-plugin/`, and `.codex-plugin/`, and both
+  marketplace files list it. Keep names, paths, and descriptions the same in
+  all of them, and run `agy plugin validate --strict plugins/<plugin>` and
+  `claude plugin validate .` after changing any of them.
 - Every completed change to a plugin bumps its version: run
   `scripts/bump-version <plugin>`, then fill in the new `CHANGELOG.md`
   entry. The tools update an installed plugin only when its version changes.
-- Before asking the user to install a changed skill, load it in a test
-  session with `claude --plugin-dir plugins/<plugin>` and check that it
-  appears and does what it says.
-- Install skills only through the marketplace. Never symlink them into
-  `~/.claude/skills` or `~/.agents/skills`.
+- Before asking the user to install a changed skill, validate the plugin
+  with `agy plugin validate --strict plugins/<plugin>` and check that the
+  skill loads and does what it says (in Claude Code, test with
+  `claude --plugin-dir plugins/<plugin>`).
+- Install skills either as plugins (via `agy plugin install` or the
+  marketplaces) or through `npx skills` — never both for the same skill,
+  and never hand-symlink them into `~/.claude/skills`, `~/.agents/skills`,
+  or `~/.gemini/config/skills`.
 - A skill adapted from another project keeps that project's license file
   next to it and a Credits line naming the source.
 - `directives/AGENTS.md` is the master copy of the shared directives, which
-  `/emd:sync-directives` reads and writes. It is not this repo's own
-  instruction file; this file is.
+  `sync-directives` reads and writes. It is not this repo's own instruction
+  file; this file is.
