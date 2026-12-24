@@ -104,7 +104,7 @@ nothing changed.
 
 `project-posts` scans either the current git repository or, when started
 outside a repo, every project folder beneath the chosen directory (defaulting
-to the last seven calendar days). It reads commits, working-tree changes,
+to the last 30 calendar days). It reads commits, working-tree changes,
 and notes in two passes, verifies each lead against the underlying changes,
 and delivers a short ranked shortlist of copy-ready drafts. It is read-only:
 it never publishes, schedules, edits projects, or runs their code.

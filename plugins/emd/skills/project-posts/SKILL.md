@@ -9,7 +9,7 @@ Help a busy engineer turned product manager share interesting things that happen
 
 ## Resolve the scope before reading content
 
-Use the specified folder or the invocation working directory, never the plugin directory. Honor explicit overrides, exclusions, channels and dates. Default to the last seven calendar days including today. If the folder is unavailable ask for access or a log and relevant notes.
+Use the specified folder or the invocation working directory, never the plugin directory. Honor explicit overrides, exclusions, channels and dates. Default to the last 30 calendar days including today. If the folder is unavailable ask for access or a log and relevant notes.
 
 1. Run `git -C "$start" rev-parse --show-toplevel`. On success use only that root, even when invoked from a subdirectory. Treat a monorepo as one project. Never walk up to sibling projects. A .git marker can be a directory or a file (worktree or submodule).
 2. Only when outside a repository, walk the selected folder recursively for project roots, including grouped folders. Prune each repository on detection. Avoid symlinks, hidden infrastructure, dependencies, build outputs and caches. Respect ignore rules and project instructions. Include recognizable non-Git projects using manifests or project notes, without double-counting packages. If Git is unavailable check .git markers in the starting path and ancestors first. Report inaccessible roots or Git errors instead of widening scope.

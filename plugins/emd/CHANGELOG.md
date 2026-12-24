@@ -2,6 +2,10 @@
 
 Major version 0 started on 2026-11-19.
 
+## 0.35.1 (2026-12-24)
+
+- Changed `project-posts`'s default scan window from 7 to 30 calendar days.
+
 ## 0.33.1 (2026-12-22)
 
 - Renamed the repository from `ai.tools` to `agent-skills` (marketplace
