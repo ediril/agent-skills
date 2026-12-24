@@ -70,16 +70,11 @@ inside the folder the session started in. Started from inside one project,
 or with projects spread across several folders, it can't read or update the
 projects it can't see, so the shared directives drift apart again.
 
-The sync also folds other agent instruction files, such as `CLAUDE.md`,
-`GEMINI.md`, or `.cursorrules`, into each project's `AGENTS.md`, and removes
-them after you approve. Antigravity, Claude Code, and Codex all read
-`AGENTS.md` directly, so the sync also clears Claude's per-project memory
-folders and turns auto memory off (`"autoMemoryEnabled": false` in
-`~/.claude/settings.json`), so that no directives live outside `AGENTS.md`.
-It also warns if any project's `AGENTS.md` exceeds Antigravity's 24,000-byte
-per-file rule cap. When run from Codex, edits outside the projects folder
-(such as `~/.claude/settings.json` or Claude memory folders) may require
-sandbox approval.
+The sync also folds other in-repo agent instruction files, such as
+`CLAUDE.md`, `GEMINI.md`, or `.cursorrules`, into each project's
+`AGENTS.md`, and removes them after you approve. It stays strictly inside
+the projects folder (it does not modify global tool settings or user
+directories), and warns if any project's `AGENTS.md` exceeds 24,000 bytes.
 
 ## Running interrogate
 
@@ -96,9 +91,9 @@ the commands in `plugins/emd/skills/interrogate/SKILL.md`.
 Because every reviewer runs through the `agy` and `codex` CLIs,
 `interrogate` works from Antigravity, Claude Code, and Codex alike. Both
 CLIs must be installed and logged in. Reviewers read your checkout and write
-their repro scripts only in a temporary folder outside the repo; the skill
-checks the repo's git status and diff hash before and after to confirm
-nothing changed.
+their repro scripts only in a temporary folder outside the repo; the main
+agent checks the repo's git status and diff hash before and after to confirm
+nothing changed, and inspects each reviewer command before rerunning it.
 
 ## Running project posts
 

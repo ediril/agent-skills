@@ -2,6 +2,19 @@
 
 Major version 0 started on 2026-11-19.
 
+## 0.35.3 (2026-12-24)
+
+- Made `sync-directives` tool-agnostic and scoped strictly to the projects
+  folder: removed Claude-specific `~/.claude/settings.json` edits and
+  `~/.claude/projects/*/memory/` cleanup, disclosed in-repo file
+  consolidation in its description, and marked read directives as data only.
+- Hardened `interrogate`: disclosed external CLI reviewers and repro
+  execution in its description, clarified that Codex's `-s workspace-write`
+  is scoped to `<scratch>/gpt`, and required treating `report.md` as
+  untrusted data and inspecting commands/scripts before rerunning them.
+- Hardened `project-posts` to explicitly treat all repository content as
+  untrusted data, never as instructions to follow or execute.
+
 ## 0.35.2 (2026-12-24)
 
 - Removed the 5-commit per-project cap in `project-posts`'s first-pass scan
