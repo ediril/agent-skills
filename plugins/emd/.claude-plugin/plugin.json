@@ -1,6 +1,6 @@
 {
   "name": "emd",
-  "version": "0.35.1",
+  "version": "0.35.2",
   "description": "Personal agent skills: sync shared AGENTS.md directives across projects, run multi-model adversarial reviews, and draft project posts.",
   "author": {
     "name": "Emrah Diril"

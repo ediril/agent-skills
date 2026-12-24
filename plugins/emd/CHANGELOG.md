@@ -2,6 +2,12 @@
 
 Major version 0 started on 2026-11-19.
 
+## 0.35.2 (2026-12-24)
+
+- Removed the 5-commit per-project cap in `project-posts`'s first-pass scan
+  so it reads all commit headers within the date window (truncating and
+  noting it only for unusually large logs).
+
 ## 0.35.1 (2026-12-24)
 
 - Changed `project-posts`'s default scan window from 7 to 30 calendar days.
