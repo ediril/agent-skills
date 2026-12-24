@@ -2,6 +2,16 @@
 
 Major version 0 started on 2026-11-19.
 
+## 0.35.4 (2026-12-24)
+
+- Added the `biz-ai-viability` skill: evaluates business, SaaS, and digital
+  product ideas across twelve AI-era economic lenses (new scarcities,
+  better-AI sensitivity, build-vs-buy ownership, accumulated value, interface
+  fit, agent economy, distribution gatekeepers, liability, incumbent
+  exposure, demand/WTP, hard moats, and operator fit), returning a two-axis
+  verdict, re-engineering options (or a kill call), a distribution path, and
+  a fast falsification experiment.
+
 ## 0.35.3 (2026-12-24)
 
 - Made `sync-directives` tool-agnostic and scoped strictly to the projects

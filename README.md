@@ -12,6 +12,7 @@ All skills ship in one plugin, `emd`. In Antigravity, invoke them as
 | `sync-directives` | Syncs the shared, project-agnostic directives across every project's `AGENTS.md`, without touching project-specific directives. |
 | `interrogate` | Has reviewers on different models try to break a change, and reports only the findings that a run proves. Runs only when you ask for it. |
 | `project-posts` | Scans one project or a folder of projects for recent work worth sharing, and drafts short posts for X, Threads, Substack Notes, or LinkedIn. |
+| `biz-ai-viability` | Stress-tests business, SaaS, and digital product ideas against AI-era economics, returning a two-axis verdict, re-engineering options, a distribution play, and a kill test. |
 
 ## Install
 
@@ -103,6 +104,17 @@ to the last 30 calendar days). It reads commits, working-tree changes,
 and notes in two passes, verifies each lead against the underlying changes,
 and delivers a short ranked shortlist of copy-ready drafts. It is read-only:
 it never publishes, schedules, edits projects, or runs their code.
+
+## Running biz-ai-viability
+
+`biz-ai-viability` evaluates a business, SaaS, or digital product idea across
+twelve AI-era lenses—including new scarcities, better-AI sensitivity,
+build-vs-buy ownership, accumulated value, interface fit, agent economy,
+distribution gatekeepers, liability, incumbent exposure, and willingness to
+pay. It returns a concise two-axis verdict (`AI Exposure` and
+`Recommendation`), key vulnerabilities and opportunities, concrete pivots (or
+a walk-away call), an initial distribution path, and a fast falsification
+experiment.
 
 ## Update
 
