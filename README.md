@@ -108,13 +108,14 @@ it never publishes, schedules, edits projects, or runs their code.
 ## Running biz-ai-viability
 
 `biz-ai-viability` evaluates a business, SaaS, or digital product idea across
-twelve AI-era lenses—including new scarcities, better-AI sensitivity,
+thirteen AI-era lenses—including new scarcities and value capture,
+symmetrical better-AI sensitivity, personalization and long-tail economics,
 build-vs-buy ownership, accumulated value, interface fit, agent economy,
 distribution gatekeepers, liability, incumbent exposure, and willingness to
 pay. It returns a concise two-axis verdict (`AI Exposure` and
-`Recommendation`), key vulnerabilities and opportunities, concrete pivots (or
-a walk-away call), an initial distribution path, and a fast falsification
-experiment.
+`Recommendation`) with explicit criteria, first-principles opportunities,
+concrete pivots (or a walk-away call), an initial distribution path, and a
+fast falsification experiment.
 
 ## Update
 

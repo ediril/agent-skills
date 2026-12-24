@@ -2,6 +2,17 @@
 
 Major version 0 started on 2026-11-19.
 
+## 0.35.5 (2026-12-24)
+
+- Refined `biz-ai-viability`: expanded the New Scarcity Test to evaluate value
+  capture, made the Better AI Test symmetrical across all market participants
+  with non-mutually-exclusive effects, added Personalization & Long-Tail
+  Economics as the 13th stress test, added explicit Verdict and Confidence
+  criteria, added research rules for concrete opportunities, reduced
+  unnecessary output/clarification friction, added a first-principles
+  starting-from-scratch opportunity question in Section 4, and anchored the
+  framing around the three core structural economic questions.
+
 ## 0.35.4 (2026-12-24)
 
 - Added the `biz-ai-viability` skill: evaluates business, SaaS, and digital
