@@ -2,7 +2,7 @@
   "$schema": "https://antigravity.google/schemas/v1/plugin.json",
   "name": "emd",
   "displayName": "emd",
-  "version": "0.35.5",
+  "version": "0.35.6",
   "description": "Personal agent skills: sync shared AGENTS.md directives across projects, run multi-model adversarial reviews, draft project posts, and stress-test business ideas for the AI era.",
   "suggestedPrompts": [
     "Sync the shared directives across my projects.",

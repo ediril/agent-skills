@@ -2,6 +2,11 @@
 
 Major version 0 started on 2026-11-19.
 
+## 0.35.6 (2026-12-24)
+
+- Renamed the `sync-directives` skill to `sync-agents-md` so the skill name
+  is immediately clear on GitHub, `skills.sh`, and slash-command menus.
+
 ## 0.35.5 (2026-12-24)
 
 - Refined `biz-ai-viability`: expanded the New Scarcity Test to evaluate value

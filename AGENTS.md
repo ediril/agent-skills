@@ -189,5 +189,5 @@
 - A skill adapted from another project keeps that project's license file
   next to it and a Credits line naming the source.
 - `directives/AGENTS.md` is the master copy of the shared directives, which
-  `sync-directives` reads and writes. It is not this repo's own instruction
+  `sync-agents-md` reads and writes. It is not this repo's own instruction
   file; this file is.

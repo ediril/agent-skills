@@ -1,6 +1,6 @@
 ---
-name: sync-directives
-description: Sync the shared, project-agnostic directives across every project's AGENTS.md and consolidate other in-repo agent instruction files (such as CLAUDE.md, GEMINI.md, or .cursorrules) into AGENTS.md. Reads what each project added, changed, or deleted since the last sync, merges it into one master file, then decides which master directives apply to each project and updates them after approval, without touching project-specific directives. Use for "sync directives", "sync AGENTS.md", or "consolidate directives".
+name: sync-agents-md
+description: Sync the shared, project-agnostic directives across every project's AGENTS.md and consolidate other in-repo agent instruction files (such as CLAUDE.md, GEMINI.md, or .cursorrules) into AGENTS.md. Reads what each project added, changed, or deleted since the last sync, merges it into one master file, then decides which master directives apply to each project and updates them after approval, without touching project-specific directives. Use for "sync AGENTS.md", "sync directives", or "consolidate directives".
 ---
 
 # Sync directives

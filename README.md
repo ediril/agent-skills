@@ -9,7 +9,7 @@ All skills ship in one plugin, `emd`. In Antigravity, invoke them as
 
 | Skill | What it does |
 | --- | --- |
-| `sync-directives` | Syncs the shared, project-agnostic directives across every project's `AGENTS.md`, without touching project-specific directives. |
+| `sync-agents-md` | Syncs the shared, project-agnostic directives across every project's `AGENTS.md`, without touching project-specific directives. |
 | `interrogate` | Has reviewers on different models try to break a change, and reports only the findings that a run proves. Runs only when you ask for it. |
 | `project-posts` | Scans one project or a folder of projects for recent work worth sharing, and drafts short posts for X, Threads, Substack Notes, or LinkedIn. |
 | `biz-ai-viability` | Stress-tests business, SaaS, and digital product ideas against AI-era economics, returning a two-axis verdict, re-engineering options, a distribution play, and a kill test. |
@@ -55,7 +55,7 @@ session: `claude --plugin-dir <path to agent-skills>/plugins/emd`.
 
 ## Running the directives sync
 
-`sync-directives` assumes that all your projects sit side by side in one
+`sync-agents-md` assumes that all your projects sit side by side in one
 folder, together with your clone of this repo:
 
 ```text
@@ -65,8 +65,8 @@ projects/
 └── project-b/
 ```
 
-Start the session from that folder, then run `/sync-directives` (or
-`/emd:sync-directives` in Claude Code). The sync sees only the projects
+Start the session from that folder, then run `/sync-agents-md` (or
+`/emd:sync-agents-md` in Claude Code). The sync sees only the projects
 inside the folder the session started in. Started from inside one project,
 or with projects spread across several folders, it can't read or update the
 projects it can't see, so the shared directives drift apart again.
@@ -144,4 +144,4 @@ each major version.
   `.antigravity-plugin/`, `.claude-plugin/`, and `.codex-plugin/`, and its
   skills in `skills/`.
 - `directives/AGENTS.md`: the master copy of the shared directives, which
-  `sync-directives` reads and writes.
+  `sync-agents-md` reads and writes.
