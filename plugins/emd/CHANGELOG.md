@@ -2,6 +2,22 @@
 
 Major version 0 started on 2026-11-19.
 
+## 0.36.1 (2026-12-25)
+
+- Redesigned `sync-agents-md` around a single-project outbound workflow with
+  deterministic change detection:
+  - Must now run from inside a git project (refuses to run outside a git
+    repo); scans all adjacent sibling projects in the parent folder
+    read-only on inbound to update `directives/AGENTS.md`, then syncs
+    outbound to **only the current project's** `AGENTS.md` (never modifying
+    sibling repos).
+  - Bundled `plugins/emd/skills/sync-agents-md/scripts/sync_state.py`
+    (Python 3 stdlib-only) to track content-addressed git blob hashes in
+    `~/.ediril-agent-skills/sync-state.json`, skip unchanged sibling repos,
+    generate exact unified diffs for changed repos without timestamp
+    heuristics, and classify stray in-repo instruction files and 24 KB size
+    warnings in the current project.
+
 ## 0.35.6 (2026-12-24)
 
 - Renamed the `sync-directives` skill to `sync-agents-md` so the skill name

@@ -9,7 +9,7 @@ All skills ship in one plugin, `emd`. In Antigravity, invoke them as
 
 | Skill | What it does |
 | --- | --- |
-| `sync-agents-md` | Syncs the shared, project-agnostic directives across every project's `AGENTS.md`, without touching project-specific directives. |
+| `sync-agents-md` | Scans adjacent projects read-only for shared `AGENTS.md` changes, merges them into one central master, and syncs only the current git project's `AGENTS.md` without touching sibling repos. |
 | `interrogate` | Has reviewers on different models try to break a change, and reports only the findings that a run proves. Runs only when you ask for it. |
 | `project-posts` | Scans one project or a folder of projects for recent work worth sharing, and drafts short posts for X, Threads, Substack Notes, or LinkedIn. |
 | `biz-ai-viability` | Stress-tests business, SaaS, and digital product ideas against AI-era economics, returning a two-axis verdict, re-engineering options, a distribution play, and a kill test. |
@@ -55,27 +55,36 @@ session: `claude --plugin-dir <path to agent-skills>/plugins/emd`.
 
 ## Running the directives sync
 
-`sync-agents-md` assumes that all your projects sit side by side in one
-folder, together with your clone of this repo:
+`sync-agents-md` assumes that all your projects sit side by side under one
+parent folder, together with your clone of this repo:
 
 ```text
 projects/
-├── agent-skills/
-├── project-a/
-└── project-b/
+├── agent-skills/        # holds directives/AGENTS.md (master)
+├── project-a/           # run /sync-agents-md from inside any git project
+└── project-b/           # read-only on inbound, never modified
 ```
 
-Start the session from that folder, then run `/sync-agents-md` (or
-`/emd:sync-agents-md` in Claude Code). The sync sees only the projects
-inside the folder the session started in. Started from inside one project,
-or with projects spread across several folders, it can't read or update the
-projects it can't see, so the shared directives drift apart again.
+Start the session **inside a git project** and run `/sync-agents-md` (or
+`/emd:sync-agents-md` in Claude Code). The skill refuses to run outside a git
+repository.
 
-The sync also folds other in-repo agent instruction files, such as
-`CLAUDE.md`, `GEMINI.md`, or `.cursorrules`, into each project's
-`AGENTS.md`, and removes them after you approve. It stays strictly inside
-the projects folder (it does not modify global tool settings or user
-directories), and warns if any project's `AGENTS.md` exceeds 24,000 bytes.
+1. **Deterministic scan:** Its bundled Python 3 helper
+   (`scripts/sync_state.py`, stdlib-only) checks git blob hashes of every
+   adjacent project's `AGENTS.md` against
+   `~/.ediril-agent-skills/sync-state.json`, skipping unchanged repos and
+   producing exact unified diffs for changed ones.
+2. **Inbound (all siblings → master):** Merges shared changes from any
+   changed sibling project (and the current project) into
+   `agent-skills/directives/AGENTS.md`.
+3. **Outbound (master → current project only):** Updates only the current
+   project's `AGENTS.md` (and folds any stray in-repo instruction files like
+   `CLAUDE.md`, `GEMINI.md`, or `.cursorrules` in the current project into
+   `AGENTS.md` after approval). Sibling projects are never modified until you
+   run `/sync-agents-md` inside them.
+
+It warns if the current project's `AGENTS.md` exceeds 24,000 bytes, and does
+not modify global settings for any coding tool.
 
 ## Running interrogate
 
