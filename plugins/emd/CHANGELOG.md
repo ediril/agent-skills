@@ -2,6 +2,21 @@
 
 Major version 0 started on 2026-11-19.
 
+## 0.39.2 (2026-12-28)
+
+- Updated `centralize-agents-md` and `scripts/sync_state.py` to run from
+  inside the master repository (`agent-skills/`): scans sibling projects in
+  the parent folder plus any extra project paths (`--extra`, remembered in
+  `~/.ediril-agent-skills/sync-state.json`), confirms the discovered project
+  list with the user in 1–2 lines before reading diffs, and edits only
+  `directives/AGENTS.md` in the current repo.
+- Renamed `interrogate` to `code-interrogate` to keep the `pstack` heritage
+  while clarifying that it reviews code changes.
+- Removed tool-specific slash syntax (`/emd:interrogate`) from `AGENTS.md`
+  and `directives/AGENTS.md`, and documented Antigravity (`/<skill>`),
+  Claude Code (`/<skill>` or `/emd:<skill>`), and Codex (`$<skill>`)
+  invocation syntax in `README.md`.
+
 ## 0.39.1 (2026-12-28)
 
 - Split `sync-agents-md` into two focused skills so pulling directives into a

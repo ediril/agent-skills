@@ -116,8 +116,8 @@ Last sync: 2026-11-20 00:20
   or control flow. Fix what is behavior- and architecture-preserving; record
   questionable mechanisms for discussion rather than changing them during
   cleanup. This review is the agent's own; do not spawn a reviewer for it. A
-  multi-model review is the `interrogate` skill (`/interrogate` in Antigravity,
-  `/emd:interrogate` in Claude Code), run only when the user asks for it.
+  multi-model review is the `code-interrogate` skill, run only when the user
+  asks for it.
 - Before calling UI or interaction work done, drive the real interactions in
   the app (in a browser, for a web UI) while watching for errors, with a
   browser test for a new interaction where the project has browser tests, and

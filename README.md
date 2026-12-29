@@ -4,14 +4,18 @@ My agent skills, packaged as a plugin for Antigravity, Claude Code, and Codex.
 
 ## Skills
 
-All skills ship in one plugin, `emd`. In Antigravity, invoke them as
-`/<skill>`; in Claude Code, invoke them as `/emd:<skill>`.
+All skills ship in one plugin, `emd`. Invocation syntax depends on the host
+and install method:
+
+- **Antigravity:** `/<skill>`
+- **Claude Code:** `/<skill>` (via `npx skills`) or `/emd:<skill>` (via native plugin)
+- **Codex:** `$<skill>`
 
 | Skill | What it does |
 | --- | --- |
 | `sync-agents-md` | Pulls shared directives from the central master `directives/AGENTS.md` into the current git project's `AGENTS.md` (creating or updating it) without touching sibling repos. |
-| `centralize-agents-md` | Scans all projects' `AGENTS.md` files from the parent projects folder and merges shared changes into the central `directives/AGENTS.md`, skipping unchanged repos via git blob hashes. |
-| `interrogate` | Has reviewers on different models try to break a change, and reports only the findings that a run proves. Runs only when you ask for it. |
+| `centralize-agents-md` | Run from inside this repo (`agent-skills/`): scans sibling projects' `AGENTS.md` files (plus any extra paths you confirm) and merges shared changes into `directives/AGENTS.md`, skipping unchanged repos via git blob hashes. |
+| `code-interrogate` | Has reviewers on different models try to break a change, and reports only the findings that a run proves. Runs only when you ask for it. |
 | `project-posts` | Scans one project or a folder of projects for recent work worth sharing, and drafts short posts for X, Threads, Substack Notes, or LinkedIn. |
 | `biz-ai-viability` | Stress-tests business, SaaS, and digital product ideas against AI-era economics, returning a two-axis verdict, re-engineering options, a distribution play, and a kill test. |
 
@@ -56,50 +60,54 @@ session: `claude --plugin-dir <path to agent-skills>/plugins/emd`.
 
 ## Syncing and centralizing `AGENTS.md`
 
-Both skills assume your projects sit side by side under one parent folder,
+Both skills run inside a git repository and only ever modify the repo you run
+them in. They assume your projects sit side by side under one parent folder,
 together with your clone of this repo:
 
 ```text
-projects/               # run /centralize-agents-md here
-├── agent-skills/       # holds directives/AGENTS.md (central master)
-├── project-a/          # run /sync-agents-md inside any git project
+projects/
+├── agent-skills/       # run centralize-agents-md here (updates directives/AGENTS.md)
+├── project-a/          # run sync-agents-md inside any git project
 └── project-b/
 ```
 
-- **`/sync-agents-md` (master → current project):** Start inside a **git
-  project** (including a brand-new `git init` repo) and run
-  `/sync-agents-md` (or `/emd:sync-agents-md` in Claude Code). It reads
-  `../agent-skills/directives/AGENTS.md` read-only, creates or updates only
-  the current project's `AGENTS.md` without touching project-specific lines
-  or sibling repos, folds any stray in-repo instruction files (`CLAUDE.md`,
-  `GEMINI.md`, `.cursorrules`, etc.) into `AGENTS.md` after approval, and
-  warns if `AGENTS.md` exceeds 24,000 bytes.
-- **`/centralize-agents-md` (all projects → master):** Run periodically from
-  the **parent projects folder**. Its bundled Python 3 helper
-  (`scripts/sync_state.py`, stdlib-only) checks git blob hashes of every
-  project's `AGENTS.md` against `~/.ediril-agent-skills/sync-state.json`,
-  skipping unchanged repos and producing exact unified diffs for changed
-  ones. It merges shared changes into `agent-skills/directives/AGENTS.md`
-  after approval and never modifies any individual project's `AGENTS.md`.
+- **`sync-agents-md` (master → current project):** Start inside any **git
+  project** (including a brand-new `git init` repo) and invoke
+  `sync-agents-md`. It reads `../agent-skills/directives/AGENTS.md`
+  read-only, creates or updates only the current project's `AGENTS.md`
+  without touching project-specific lines or sibling repos, folds any stray
+  in-repo instruction files (`CLAUDE.md`, `GEMINI.md`, `.cursorrules`, etc.)
+  into `AGENTS.md` after approval, and warns if `AGENTS.md` exceeds 24,000
+  bytes.
+- **`centralize-agents-md` (all projects → master):** Run periodically from
+  inside this repo (`agent-skills/`). Its bundled Python 3 helper
+  (`scripts/sync_state.py`, stdlib-only) scans sibling projects in the parent
+  folder (plus any extra project paths you add, remembered in
+  `~/.ediril-agent-skills/sync-state.json`), confirms the project list with
+  you, skips unchanged repos via git blob hashes, and produces exact unified
+  diffs for changed ones. It merges shared changes into
+  `directives/AGENTS.md` after approval and never modifies any other
+  project's `AGENTS.md`.
 
-## Running interrogate
+## Running code-interrogate
 
-`interrogate` reviews the current change: the uncommitted changes plus the
-branch's commits, or whatever you name. A small change gets two reviewers,
-GPT and Opus. A large one gets three: Neon, Opus, and GPT. You can name the
-size or the reviewers yourself.
+`code-interrogate` reviews the current change: the uncommitted changes plus
+the branch's commits, or whatever you name. A small change gets two
+reviewers, GPT and Opus. A large one gets three: Neon, Opus, and GPT. You
+can name the size or the reviewers yourself.
 
 The models are pinned, all at high effort: Opus 5.5 (`claude-opus-5-5-high`)
 and Gemini 4 Neon (`gemini-4-neon-high`) through the `agy` CLI, and GPT 6.3
 Astra (`gpt-6.3-astra`) through the `codex` CLI. To change a model, edit
-the commands in `plugins/emd/skills/interrogate/SKILL.md`.
+the commands in `plugins/emd/skills/code-interrogate/SKILL.md`.
 
 Because every reviewer runs through the `agy` and `codex` CLIs,
-`interrogate` works from Antigravity, Claude Code, and Codex alike. Both
-CLIs must be installed and logged in. Reviewers read your checkout and write
-their repro scripts only in a temporary folder outside the repo; the main
-agent checks the repo's git status and diff hash before and after to confirm
-nothing changed, and inspects each reviewer command before rerunning it.
+`code-interrogate` works from Antigravity, Claude Code, and Codex alike.
+Both CLIs must be installed and logged in. Reviewers read your checkout and
+write their repro scripts only in a temporary folder outside the repo; the
+main agent checks the repo's git status and diff hash before and after to
+confirm nothing changed, and inspects each reviewer command before rerunning
+it.
 
 ## Running project posts
 

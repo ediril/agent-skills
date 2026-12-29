@@ -19,7 +19,8 @@ focused: it never scans or modifies sibling projects and never edits the
 master file.
 
 To collect shared directive changes from across your projects back into the
-central master, run `/centralize-agents-md` from the parent projects folder.
+central master, run `centralize-agents-md` from inside your master repo
+(`agent-skills`).
 
 ## Locations & scope
 
@@ -131,5 +132,5 @@ Before writing anything, show a compact change set and wait for approval:
 2. Summarize the result briefly and end with a ready-to-paste commit message
    for the current project (no attribution trailer, matching its `git log`
    style). If the project has local shared directive edits not yet in the
-   master, add a one-line reminder to run `/centralize-agents-md` from the
-   parent folder whenever ready.
+   master, add a one-line reminder to run `centralize-agents-md` from inside
+   `agent-skills` whenever ready.

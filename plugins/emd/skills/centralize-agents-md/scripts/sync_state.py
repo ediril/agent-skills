@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
 """Deterministic scanner and state tracker for the centralize-agents-md skill.
 
-Run from the parent projects folder holding sibling project repositories and
-the master repo (containing directives/AGENTS.md). Tracks content-addressed
-git blob hashes in ~/.ediril-agent-skills/sync-state.json so unchanged
-projects are skipped deterministically and changed ones yield exact unified
-diffs without relying on commit timestamps.
+Run from inside the master repository (e.g. agent-skills/, which holds
+directives/AGENTS.md). Scans sibling projects in the parent folder plus any
+extra project paths, tracks content-addressed git blob hashes in
+~/.ediril-agent-skills/sync-state.json so unchanged projects are skipped
+deterministically, and generates exact unified diffs for changed projects.
 
 Usage:
-  sync_state.py scan   [--cwd PATH] [--master PATH] [--state PATH]
-  sync_state.py record [--cwd PATH] [--master PATH] [--state PATH] [--skip-project NAME]...
+  sync_state.py scan   [--cwd PATH] [--state PATH] [--init] [--extra PATH]...
+  sync_state.py record [--cwd PATH] [--state PATH] [--extra PATH]... [--skip-project NAME]...
 """
 from __future__ import annotations
 
@@ -106,7 +106,7 @@ def unified_diff_text(old_text: str, new_text: str, label: str) -> str:
 
 def load_state(state_path: pathlib.Path) -> dict[str, Any]:
     if not state_path.exists():
-        return {"version": 1, "masters": {}, "projects": {}}
+        return {"version": 1, "masters": {}, "projects": {}, "extra_projects": []}
     try:
         data = json.loads(state_path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
@@ -116,6 +116,7 @@ def load_state(state_path: pathlib.Path) -> dict[str, Any]:
     data.setdefault("version", 1)
     data.setdefault("masters", {})
     data.setdefault("projects", {})
+    data.setdefault("extra_projects", [])
     return data
 
 
@@ -135,58 +136,83 @@ def save_state(state_path: pathlib.Path, data: dict[str, Any]) -> None:
         raise
 
 
-def validate_projects_dir(cwd: pathlib.Path) -> tuple[pathlib.Path | None, dict[str, str] | None]:
-    if git_toplevel(cwd) is not None or (cwd / "AGENTS.md").is_file():
+def validate_master_repo(cwd: pathlib.Path, allow_init: bool) -> tuple[pathlib.Path | None, dict[str, str] | None]:
+    repo = git_toplevel(cwd)
+    if repo is None:
         return None, {
-            "error": "inside_a_project",
+            "error": "not_a_git_repo",
             "message": (
-                f"Current directory ({cwd}) is inside a project repository. "
-                "Run centralize-agents-md from the parent projects folder that holds all your projects."
+                f"Current directory ({cwd}) is not inside a git repository. "
+                "Run centralize-agents-md from inside your master repo (e.g. agent-skills)."
             ),
         }
-    return cwd, None
 
+    master_file = repo / "directives" / "AGENTS.md"
+    if master_file.is_file() or allow_init:
+        return repo, None
 
-def resolve_master_repo(
-    projects_dir: pathlib.Path,
-    master_arg: str | None,
-) -> tuple[pathlib.Path | None, str | None]:
-    if master_arg:
-        p = pathlib.Path(master_arg).expanduser().resolve()
-        if p.name == "AGENTS.md" and p.parent.name == "directives":
-            p = p.parent.parent
-        if not p.is_dir():
-            return None, f"Specified master repo does not exist: {p}"
-        return p, None
-
-    candidates = []
-    for entry in sorted(projects_dir.iterdir()):
+    # Check if a sibling repo holds directives/AGENTS.md so we can point the user right to it.
+    siblings_with_master = []
+    for entry in sorted(repo.parent.iterdir()):
         if entry.is_symlink() or not entry.is_dir() or entry.name.startswith("."):
             continue
         if (entry / "directives" / "AGENTS.md").is_file():
-            candidates.append(entry.resolve())
+            siblings_with_master.append(entry.resolve())
 
-    if len(candidates) == 1:
-        return candidates[0], None
-    if len(candidates) > 1:
-        names = ", ".join(c.name for c in candidates)
-        return None, f"Multiple sibling repos contain directives/AGENTS.md ({names}); pass --master <path>."
+    if siblings_with_master:
+        names = ", ".join(str(p) for p in siblings_with_master)
+        return None, {
+            "error": "not_master_repo",
+            "message": (
+                f"Current repo ({repo.name}) does not contain directives/AGENTS.md, "
+                f"but {names} does. Run centralize-agents-md from inside that repo."
+            ),
+        }
 
-    fallback = projects_dir / "agent-skills"
-    if fallback.is_dir() and not fallback.is_symlink():
-        return fallback.resolve(), None
-    return None, None
+    return None, {
+        "error": "master_not_initialized",
+        "message": (
+            f"Current repo ({repo.name}) does not have directives/AGENTS.md yet. "
+            "Pass --init to bootstrap this repo as the master repo."
+        ),
+    }
 
 
-def discover_projects(projects_dir: pathlib.Path) -> list[pathlib.Path]:
-    repos: list[pathlib.Path] = []
+def resolve_extra_paths(
+    saved_extras: list[str],
+    cli_extras: list[str],
+) -> tuple[list[pathlib.Path], list[str]]:
+    resolved: list[pathlib.Path] = []
+    missing: list[str] = []
+    seen: set[pathlib.Path] = set()
+    for raw in [*saved_extras, *cli_extras]:
+        p = pathlib.Path(raw).expanduser().resolve()
+        if p.name == "AGENTS.md" and p.is_file():
+            p = p.parent
+        if not p.is_dir() or not (p / "AGENTS.md").is_file():
+            missing.append(raw)
+            continue
+        if p not in seen:
+            seen.add(p)
+            resolved.append(p)
+    return resolved, missing
+
+
+def discover_projects(
+    projects_dir: pathlib.Path,
+    extra_repos: list[pathlib.Path],
+) -> list[tuple[pathlib.Path, str]]:
+    found: dict[pathlib.Path, str] = {}
     for entry in sorted(projects_dir.iterdir()):
         if entry.is_symlink() or not entry.is_dir() or entry.name.startswith("."):
             continue
         resolved = entry.resolve()
         if (resolved / "AGENTS.md").is_file():
-            repos.append(resolved)
-    return sorted(repos, key=lambda p: p.name.lower())
+            found[resolved] = "parent_dir"
+    for extra in extra_repos:
+        if extra not in found:
+            found[extra] = "extra"
+    return sorted(found.items(), key=lambda item: (item[0].name.lower(), str(item[0])))
 
 
 def inspect_file_state(
@@ -244,70 +270,42 @@ def inspect_file_state(
 
 def cmd_scan(args: argparse.Namespace) -> int:
     cwd = pathlib.Path(args.cwd).expanduser().resolve()
-    projects_dir, dir_err = validate_projects_dir(cwd)
-    if dir_err or projects_dir is None:
-        print(json.dumps(dir_err, indent=2), file=sys.stderr)
+    master_repo, err = validate_master_repo(cwd, allow_init=args.init)
+    if err or master_repo is None:
+        print(json.dumps(err, indent=2), file=sys.stderr)
         return 2
 
-    repos = discover_projects(projects_dir)
-    if len(repos) < 2:
-        print(
-            json.dumps(
-                {
-                    "error": "too_few_projects",
-                    "message": (
-                        f"Found {len(repos)} project(s) with AGENTS.md in {projects_dir}. "
-                        "Run centralize-agents-md from the parent folder that holds all your projects."
-                    ),
-                },
-                indent=2,
-            ),
-            file=sys.stderr,
-        )
-        return 2
-
+    projects_dir = master_repo.parent
     state_path = pathlib.Path(args.state).expanduser().resolve()
     state = load_state(state_path)
 
-    master_repo, master_err = resolve_master_repo(projects_dir, args.master)
-    if master_err:
-        print(json.dumps({"error": "master_resolution_failed", "message": master_err}, indent=2), file=sys.stderr)
-        return 2
+    extra_repos, missing_extras = resolve_extra_paths(state.get("extra_projects", []), args.extra or [])
+    discovered = discover_projects(projects_dir, extra_repos)
 
-    master_info: dict[str, Any]
-    if master_repo is None:
-        master_info = {
-            "status": "not_found",
-            "repo": None,
-            "path": None,
-            "exists": False,
-        }
+    master_file = master_repo / "directives" / "AGENTS.md"
+    master_key = str(master_file.resolve())
+    master_info = inspect_file_state(
+        master_repo,
+        master_file,
+        "directives/AGENTS.md",
+        f"{master_repo.name}/directives/AGENTS.md",
+        True,
+        state["masters"].get(master_key),
+    )
+    master_info["repo"] = str(master_repo)
+    if master_file.is_file():
+        m = LAST_SYNC_RE.search(master_file.read_text(encoding="utf-8", errors="replace"))
+        master_info["last_sync"] = m.group(1) if m else None
     else:
-        master_file = master_repo / "directives" / "AGENTS.md"
-        master_is_git = is_own_git_repo(master_repo)
-        master_key = str(master_file.resolve())
-        master_info = inspect_file_state(
-            master_repo,
-            master_file,
-            "directives/AGENTS.md",
-            f"{master_repo.name}/directives/AGENTS.md",
-            master_is_git,
-            state["masters"].get(master_key),
-        )
-        master_info["repo"] = str(master_repo)
-        if master_file.is_file():
-            m = LAST_SYNC_RE.search(master_file.read_text(encoding="utf-8", errors="replace"))
-            master_info["last_sync"] = m.group(1) if m else None
-        else:
-            master_info["last_sync"] = None
+        master_info["last_sync"] = None
 
     projects_out: list[dict[str, Any]] = []
     unchanged_names: list[str] = []
     changed_names: list[str] = []
     new_names: list[str] = []
 
-    for repo in repos:
-        is_git = is_own_git_repo(repo)
+    for repo, source in discovered:
+        is_git = True if repo == master_repo else is_own_git_repo(repo)
         agents_file = repo / "AGENTS.md"
         key = str(repo)
         info = inspect_file_state(
@@ -320,6 +318,7 @@ def cmd_scan(args: argparse.Namespace) -> int:
         )
         info["name"] = repo.name
         info["repo"] = key
+        info["source"] = source
         info["is_git"] = is_git
 
         status = info["status"]
@@ -337,6 +336,7 @@ def cmd_scan(args: argparse.Namespace) -> int:
         "state_exists": state_path.exists(),
         "projects_dir": str(projects_dir),
         "master": master_info,
+        "missing_extra_projects": missing_extras,
         "summary": {
             "total_projects": len(projects_out),
             "unchanged": unchanged_names,
@@ -351,39 +351,38 @@ def cmd_scan(args: argparse.Namespace) -> int:
 
 def cmd_record(args: argparse.Namespace) -> int:
     cwd = pathlib.Path(args.cwd).expanduser().resolve()
-    projects_dir, dir_err = validate_projects_dir(cwd)
-    if dir_err or projects_dir is None:
-        print(json.dumps(dir_err, indent=2), file=sys.stderr)
+    master_repo, err = validate_master_repo(cwd, allow_init=False)
+    if err or master_repo is None:
+        print(json.dumps(err, indent=2), file=sys.stderr)
         return 2
 
+    projects_dir = master_repo.parent
     state_path = pathlib.Path(args.state).expanduser().resolve()
     state = load_state(state_path)
     skipped = set(args.skip_project or [])
     now = datetime.datetime.now(datetime.timezone.utc).replace(microsecond=0).isoformat()
 
-    master_repo, master_err = resolve_master_repo(projects_dir, args.master)
-    if master_err:
-        print(json.dumps({"error": "master_resolution_failed", "message": master_err}, indent=2), file=sys.stderr)
-        return 2
+    extra_repos, _ = resolve_extra_paths(state.get("extra_projects", []), args.extra or [])
+    # Persist extra projects that live outside projects_dir and still exist.
+    state["extra_projects"] = sorted(
+        {str(p) for p in extra_repos if p.parent != projects_dir and p.name not in skipped}
+    )
 
-    recorded_master = False
-    if master_repo is not None:
-        master_file = master_repo / "directives" / "AGENTS.md"
-        if master_file.is_file():
-            master_blob = compute_blob_hash(master_repo, master_file, is_own_git_repo(master_repo))
-            state["masters"][str(master_file.resolve())] = {"blob": master_blob, "recorded_at": now}
-            recorded_master = True
+    master_file = master_repo / "directives" / "AGENTS.md"
+    master_blob = compute_blob_hash(master_repo, master_file, True)
+    state["masters"][str(master_file.resolve())] = {"blob": master_blob, "recorded_at": now}
 
     recorded_projects: list[str] = []
     active_keys: set[str] = set()
-    for repo in discover_projects(projects_dir):
+    for repo, _source in discover_projects(projects_dir, extra_repos):
         key = str(repo)
         active_keys.add(key)
         if repo.name in skipped:
             continue
         agents_file = repo / "AGENTS.md"
         if agents_file.is_file():
-            blob = compute_blob_hash(repo, agents_file, is_own_git_repo(repo))
+            is_git = True if repo == master_repo else is_own_git_repo(repo)
+            blob = compute_blob_hash(repo, agents_file, is_git)
             state["projects"][key] = {"blob": blob, "recorded_at": now}
             recorded_projects.append(repo.name)
 
@@ -398,8 +397,9 @@ def cmd_record(args: argparse.Namespace) -> int:
         json.dumps(
             {
                 "state_file": str(state_path),
-                "recorded_master": recorded_master,
+                "recorded_master": True,
                 "recorded_projects": recorded_projects,
+                "extra_projects": state["extra_projects"],
                 "skipped_projects": sorted(skipped),
             },
             indent=2,
@@ -416,9 +416,20 @@ def build_parser() -> argparse.ArgumentParser:
 
     for name in ("scan", "record"):
         p = sub.add_parser(name)
-        p.add_argument("--cwd", default=".", help="Parent folder holding all projects (default: .)")
-        p.add_argument("--master", default=None, help="Path to the master repo (or its directives/AGENTS.md)")
+        p.add_argument("--cwd", default=".", help="Path inside the master repo (default: .)")
         p.add_argument("--state", default=str(DEFAULT_STATE_PATH), help="State JSON path")
+        p.add_argument(
+            "--extra",
+            action="append",
+            default=[],
+            help="Extra project directory outside the parent folder to include (repeatable)",
+        )
+        if name == "scan":
+            p.add_argument(
+                "--init",
+                action="store_true",
+                help="Allow scanning before directives/AGENTS.md exists (first run)",
+            )
         if name == "record":
             p.add_argument(
                 "--skip-project",

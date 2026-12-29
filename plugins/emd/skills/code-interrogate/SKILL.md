@@ -1,9 +1,9 @@
 ---
-name: interrogate
-description: Multi-model adversarial review. Sends the selected change to external reviewer CLIs (agy and codex) to try to break it, then verifies each finding by inspecting and rerunning its reproduction command; only proven findings survive. Use only when the user asks for it, for example "interrogate", "adversarial review", "multi-model review", "challenge this", or "tear this apart". Do not start it on your own initiative.
+name: code-interrogate
+description: Multi-model adversarial code review. Sends the selected change to external reviewer CLIs (agy and codex) to try to break it, then verifies each finding by inspecting and rerunning its reproduction command; only proven findings survive. Use only when the user asks for it, for example "code-interrogate", "interrogate", "adversarial review", "multi-model review", "challenge this", or "tear this apart". Do not start it on your own initiative.
 ---
 
-# Interrogate
+# Code Interrogate
 
 Reviewers on different models try to break a change. A finding counts only
 when a run proves it. Report the findings, and do not fix anything until the

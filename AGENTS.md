@@ -103,8 +103,8 @@
   or control flow. Fix what is behavior- and architecture-preserving; record
   questionable mechanisms for discussion rather than changing them during
   cleanup. This review is the agent's own; do not spawn a reviewer for it. A
-  multi-model review is the `interrogate` skill (`/interrogate` in Antigravity,
-  `/emd:interrogate` in Claude Code), run only when the user asks for it.
+  multi-model review is the `code-interrogate` skill, run only when the user
+  asks for it.
 
 ## Collaboration And Continuity
 
