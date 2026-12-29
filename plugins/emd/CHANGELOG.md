@@ -2,6 +2,22 @@
 
 Major version 0 started on 2026-11-19.
 
+## 0.39.1 (2026-12-28)
+
+- Split `sync-agents-md` into two focused skills so pulling directives into a
+  new or existing project stays fast and never interrupts you with
+  cross-project centralization prompts:
+  - **`sync-agents-md`** (downstream, master → current git project): runs
+    inside any git repo (including brand-new `git init` repos), reads
+    `../agent-skills/directives/AGENTS.md` read-only, creates or updates only
+    the current project's `AGENTS.md` and consolidates stray in-repo
+    instruction files, with compact scannable summaries.
+  - **`centralize-agents-md`** (upstream, all projects → master): runs
+    periodically from the parent projects folder, owns `scripts/sync_state.py`
+    and `~/.ediril-agent-skills/sync-state.json`, skips unchanged projects
+    via git blob hashes, asks at most 2–3 short decisions at a time instead
+    of dumping walls of text, and updates only `directives/AGENTS.md`.
+
 ## 0.36.1 (2026-12-25)
 
 - Redesigned `sync-agents-md` around a single-project outbound workflow with

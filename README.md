@@ -9,7 +9,8 @@ All skills ship in one plugin, `emd`. In Antigravity, invoke them as
 
 | Skill | What it does |
 | --- | --- |
-| `sync-agents-md` | Scans adjacent projects read-only for shared `AGENTS.md` changes, merges them into one central master, and syncs only the current git project's `AGENTS.md` without touching sibling repos. |
+| `sync-agents-md` | Pulls shared directives from the central master `directives/AGENTS.md` into the current git project's `AGENTS.md` (creating or updating it) without touching sibling repos. |
+| `centralize-agents-md` | Scans all projects' `AGENTS.md` files from the parent projects folder and merges shared changes into the central `directives/AGENTS.md`, skipping unchanged repos via git blob hashes. |
 | `interrogate` | Has reviewers on different models try to break a change, and reports only the findings that a run proves. Runs only when you ask for it. |
 | `project-posts` | Scans one project or a folder of projects for recent work worth sharing, and drafts short posts for X, Threads, Substack Notes, or LinkedIn. |
 | `biz-ai-viability` | Stress-tests business, SaaS, and digital product ideas against AI-era economics, returning a two-axis verdict, re-engineering options, a distribution play, and a kill test. |
@@ -53,38 +54,33 @@ codex plugin add emd@ediril-skills
 To try a plugin in Claude Code without installing it, load it for one
 session: `claude --plugin-dir <path to agent-skills>/plugins/emd`.
 
-## Running the directives sync
+## Syncing and centralizing `AGENTS.md`
 
-`sync-agents-md` assumes that all your projects sit side by side under one
-parent folder, together with your clone of this repo:
+Both skills assume your projects sit side by side under one parent folder,
+together with your clone of this repo:
 
 ```text
-projects/
-├── agent-skills/        # holds directives/AGENTS.md (master)
-├── project-a/           # run /sync-agents-md from inside any git project
-└── project-b/           # read-only on inbound, never modified
+projects/               # run /centralize-agents-md here
+├── agent-skills/       # holds directives/AGENTS.md (central master)
+├── project-a/          # run /sync-agents-md inside any git project
+└── project-b/
 ```
 
-Start the session **inside a git project** and run `/sync-agents-md` (or
-`/emd:sync-agents-md` in Claude Code). The skill refuses to run outside a git
-repository.
-
-1. **Deterministic scan:** Its bundled Python 3 helper
-   (`scripts/sync_state.py`, stdlib-only) checks git blob hashes of every
-   adjacent project's `AGENTS.md` against
-   `~/.ediril-agent-skills/sync-state.json`, skipping unchanged repos and
-   producing exact unified diffs for changed ones.
-2. **Inbound (all siblings → master):** Merges shared changes from any
-   changed sibling project (and the current project) into
-   `agent-skills/directives/AGENTS.md`.
-3. **Outbound (master → current project only):** Updates only the current
-   project's `AGENTS.md` (and folds any stray in-repo instruction files like
-   `CLAUDE.md`, `GEMINI.md`, or `.cursorrules` in the current project into
-   `AGENTS.md` after approval). Sibling projects are never modified until you
-   run `/sync-agents-md` inside them.
-
-It warns if the current project's `AGENTS.md` exceeds 24,000 bytes, and does
-not modify global settings for any coding tool.
+- **`/sync-agents-md` (master → current project):** Start inside a **git
+  project** (including a brand-new `git init` repo) and run
+  `/sync-agents-md` (or `/emd:sync-agents-md` in Claude Code). It reads
+  `../agent-skills/directives/AGENTS.md` read-only, creates or updates only
+  the current project's `AGENTS.md` without touching project-specific lines
+  or sibling repos, folds any stray in-repo instruction files (`CLAUDE.md`,
+  `GEMINI.md`, `.cursorrules`, etc.) into `AGENTS.md` after approval, and
+  warns if `AGENTS.md` exceeds 24,000 bytes.
+- **`/centralize-agents-md` (all projects → master):** Run periodically from
+  the **parent projects folder**. Its bundled Python 3 helper
+  (`scripts/sync_state.py`, stdlib-only) checks git blob hashes of every
+  project's `AGENTS.md` against `~/.ediril-agent-skills/sync-state.json`,
+  skipping unchanged repos and producing exact unified diffs for changed
+  ones. It merges shared changes into `agent-skills/directives/AGENTS.md`
+  after approval and never modifies any individual project's `AGENTS.md`.
 
 ## Running interrogate
 
@@ -153,4 +149,4 @@ each major version.
   `.antigravity-plugin/`, `.claude-plugin/`, and `.codex-plugin/`, and its
   skills in `skills/`.
 - `directives/AGENTS.md`: the master copy of the shared directives, which
-  `sync-agents-md` reads and writes.
+  `centralize-agents-md` updates and `sync-agents-md` reads.

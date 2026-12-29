@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
-"""Deterministic scanner and state tracker for the sync-agents-md skill.
+"""Deterministic scanner and state tracker for the centralize-agents-md skill.
 
-Tracks content-addressed git blob hashes of AGENTS.md files in a central
-user-level state file (~/.ediril-agent-skills/sync-state.json by default) so
-unchanged sibling projects are skipped deterministically and changed ones yield
-exact unified diffs without relying on commit timestamps.
+Run from the parent projects folder holding sibling project repositories and
+the master repo (containing directives/AGENTS.md). Tracks content-addressed
+git blob hashes in ~/.ediril-agent-skills/sync-state.json so unchanged
+projects are skipped deterministically and changed ones yield exact unified
+diffs without relying on commit timestamps.
 
 Usage:
-  sync_state.py scan   [--cwd PATH] [--master PATH] [--state PATH] [--projects-dir PATH]
-  sync_state.py record [--cwd PATH] [--master PATH] [--state PATH] [--projects-dir PATH] [--skip-project NAME]...
+  sync_state.py scan   [--cwd PATH] [--master PATH] [--state PATH]
+  sync_state.py record [--cwd PATH] [--master PATH] [--state PATH] [--skip-project NAME]...
 """
 from __future__ import annotations
 
@@ -26,15 +27,6 @@ import tempfile
 from typing import Any
 
 DEFAULT_STATE_PATH = pathlib.Path.home() / ".ediril-agent-skills" / "sync-state.json"
-SIZE_WARN_BYTES = 24_000
-STRAY_FILES = (
-    "CLAUDE.md",
-    "GEMINI.md",
-    ".cursorrules",
-    ".windsurfrules",
-    ".clinerules",
-    ".github/copilot-instructions.md",
-)
 LAST_SYNC_RE = re.compile(r"^Last sync:\s*(.+?)\s*$", re.M)
 
 
@@ -143,6 +135,18 @@ def save_state(state_path: pathlib.Path, data: dict[str, Any]) -> None:
         raise
 
 
+def validate_projects_dir(cwd: pathlib.Path) -> tuple[pathlib.Path | None, dict[str, str] | None]:
+    if git_toplevel(cwd) is not None or (cwd / "AGENTS.md").is_file():
+        return None, {
+            "error": "inside_a_project",
+            "message": (
+                f"Current directory ({cwd}) is inside a project repository. "
+                "Run centralize-agents-md from the parent projects folder that holds all your projects."
+            ),
+        }
+    return cwd, None
+
+
 def resolve_master_repo(
     projects_dir: pathlib.Path,
     master_arg: str | None,
@@ -172,6 +176,17 @@ def resolve_master_repo(
     if fallback.is_dir() and not fallback.is_symlink():
         return fallback.resolve(), None
     return None, None
+
+
+def discover_projects(projects_dir: pathlib.Path) -> list[pathlib.Path]:
+    repos: list[pathlib.Path] = []
+    for entry in sorted(projects_dir.iterdir()):
+        if entry.is_symlink() or not entry.is_dir() or entry.name.startswith("."):
+            continue
+        resolved = entry.resolve()
+        if (resolved / "AGENTS.md").is_file():
+            repos.append(resolved)
+    return sorted(repos, key=lambda p: p.name.lower())
 
 
 def inspect_file_state(
@@ -227,98 +242,22 @@ def inspect_file_state(
     return info
 
 
-def classify_stray_file(
-    repo: pathlib.Path,
-    stray_path: pathlib.Path,
-    agents_path: pathlib.Path,
-    agents_bytes: bytes | None,
-) -> dict[str, str]:
-    rel = str(stray_path.relative_to(repo))
-    if stray_path.is_symlink():
-        try:
-            target = stray_path.resolve()
-            if agents_path.exists() and target == agents_path.resolve():
-                return {"path": rel, "kind": "symlink_to_agents_md"}
-        except OSError:
-            pass
-        return {"path": rel, "kind": "symlink_other"}
-
-    try:
-        raw = stray_path.read_bytes()
-    except OSError:
-        return {"path": rel, "kind": "unreadable"}
-
-    if agents_bytes is not None and raw == agents_bytes:
-        return {"path": rel, "kind": "exact_copy"}
-
-    if rel == "CLAUDE.md":
-        stripped = raw.decode("utf-8", errors="replace").strip()
-        if stripped == "@AGENTS.md":
-            return {"path": rel, "kind": "agents_md_import_only"}
-
-    return {"path": rel, "kind": "has_extra_content"}
-
-
-def find_stray_files(repo: pathlib.Path) -> tuple[list[dict[str, str]], list[str]]:
-    agents_path = repo / "AGENTS.md"
-    agents_bytes = agents_path.read_bytes() if agents_path.is_file() else None
-    found: list[dict[str, str]] = []
-    warnings: list[str] = []
-
-    for rel in STRAY_FILES:
-        p = repo / rel
-        if p.exists() or p.is_symlink():
-            found.append(classify_stray_file(repo, p, agents_path, agents_bytes))
-
-    cursor_rules_dir = repo / ".cursor" / "rules"
-    if cursor_rules_dir.is_dir() and not cursor_rules_dir.is_symlink():
-        for child in sorted(cursor_rules_dir.rglob("*")):
-            if child.is_file() or child.is_symlink():
-                found.append(classify_stray_file(repo, child, agents_path, agents_bytes))
-
-    claude_local = repo / "CLAUDE.local.md"
-    if claude_local.exists() or claude_local.is_symlink():
-        warnings.append(
-            "CLAUDE.local.md is present (left untouched; it may override AGENTS.md in tools that prioritize it)."
-        )
-
-    if agents_bytes is not None and len(agents_bytes) > SIZE_WARN_BYTES:
-        warnings.append(
-            f"AGENTS.md is {len(agents_bytes)} bytes, exceeding the {SIZE_WARN_BYTES}-byte per-file rule cap."
-        )
-
-    return found, warnings
-
-
-def discover_projects(
-    projects_dir: pathlib.Path,
-    current_repo: pathlib.Path,
-) -> list[pathlib.Path]:
-    repos: list[pathlib.Path] = []
-    seen: set[pathlib.Path] = set()
-    for entry in sorted(projects_dir.iterdir()):
-        if entry.is_symlink() or not entry.is_dir() or entry.name.startswith("."):
-            continue
-        resolved = entry.resolve()
-        if resolved == current_repo or (resolved / "AGENTS.md").is_file():
-            repos.append(resolved)
-            seen.add(resolved)
-    if current_repo not in seen:
-        repos.append(current_repo)
-    return sorted(repos, key=lambda p: p.name.lower())
-
-
 def cmd_scan(args: argparse.Namespace) -> int:
     cwd = pathlib.Path(args.cwd).expanduser().resolve()
-    current_repo = git_toplevel(cwd)
-    if current_repo is None:
+    projects_dir, dir_err = validate_projects_dir(cwd)
+    if dir_err or projects_dir is None:
+        print(json.dumps(dir_err, indent=2), file=sys.stderr)
+        return 2
+
+    repos = discover_projects(projects_dir)
+    if len(repos) < 2:
         print(
             json.dumps(
                 {
-                    "error": "not_a_git_repo",
+                    "error": "too_few_projects",
                     "message": (
-                        f"Current directory ({cwd}) is not inside a git repository. "
-                        "Run sync-agents-md from inside a git project folder."
+                        f"Found {len(repos)} project(s) with AGENTS.md in {projects_dir}. "
+                        "Run centralize-agents-md from the parent folder that holds all your projects."
                     ),
                 },
                 indent=2,
@@ -327,11 +266,6 @@ def cmd_scan(args: argparse.Namespace) -> int:
         )
         return 2
 
-    projects_dir = (
-        pathlib.Path(args.projects_dir).expanduser().resolve()
-        if args.projects_dir
-        else current_repo.parent
-    )
     state_path = pathlib.Path(args.state).expanduser().resolve()
     state = load_state(state_path)
 
@@ -371,11 +305,9 @@ def cmd_scan(args: argparse.Namespace) -> int:
     unchanged_names: list[str] = []
     changed_names: list[str] = []
     new_names: list[str] = []
-    current_details: dict[str, Any] = {}
 
-    for repo in discover_projects(projects_dir, current_repo):
-        is_current = repo == current_repo
-        is_git = True if is_current else is_own_git_repo(repo)
+    for repo in repos:
+        is_git = is_own_git_repo(repo)
         agents_file = repo / "AGENTS.md"
         key = str(repo)
         info = inspect_file_state(
@@ -389,13 +321,6 @@ def cmd_scan(args: argparse.Namespace) -> int:
         info["name"] = repo.name
         info["repo"] = key
         info["is_git"] = is_git
-        info["is_current"] = is_current
-
-        if is_current:
-            stray_files, warnings = find_stray_files(repo)
-            info["stray_files"] = stray_files
-            info["warnings"] = warnings
-            current_details = info
 
         status = info["status"]
         if status == "unchanged":
@@ -411,7 +336,6 @@ def cmd_scan(args: argparse.Namespace) -> int:
         "state_file": str(state_path),
         "state_exists": state_path.exists(),
         "projects_dir": str(projects_dir),
-        "current_project": current_details,
         "master": master_info,
         "summary": {
             "total_projects": len(projects_out),
@@ -427,25 +351,11 @@ def cmd_scan(args: argparse.Namespace) -> int:
 
 def cmd_record(args: argparse.Namespace) -> int:
     cwd = pathlib.Path(args.cwd).expanduser().resolve()
-    current_repo = git_toplevel(cwd)
-    if current_repo is None:
-        print(
-            json.dumps(
-                {
-                    "error": "not_a_git_repo",
-                    "message": f"Current directory ({cwd}) is not inside a git repository.",
-                },
-                indent=2,
-            ),
-            file=sys.stderr,
-        )
+    projects_dir, dir_err = validate_projects_dir(cwd)
+    if dir_err or projects_dir is None:
+        print(json.dumps(dir_err, indent=2), file=sys.stderr)
         return 2
 
-    projects_dir = (
-        pathlib.Path(args.projects_dir).expanduser().resolve()
-        if args.projects_dir
-        else current_repo.parent
-    )
     state_path = pathlib.Path(args.state).expanduser().resolve()
     state = load_state(state_path)
     skipped = set(args.skip_project or [])
@@ -466,33 +376,23 @@ def cmd_record(args: argparse.Namespace) -> int:
 
     recorded_projects: list[str] = []
     active_keys: set[str] = set()
-    for repo in discover_projects(projects_dir, current_repo):
+    for repo in discover_projects(projects_dir):
         key = str(repo)
         active_keys.add(key)
         if repo.name in skipped:
             continue
         agents_file = repo / "AGENTS.md"
         if agents_file.is_file():
-            is_git = True if repo == current_repo else is_own_git_repo(repo)
-            blob = compute_blob_hash(repo, agents_file, is_git)
+            blob = compute_blob_hash(repo, agents_file, is_own_git_repo(repo))
             state["projects"][key] = {"blob": blob, "recorded_at": now}
             recorded_projects.append(repo.name)
 
-    # Prune deleted projects inside this projects_dir while preserving entries elsewhere.
     for key in list(state["projects"].keys()):
         p = pathlib.Path(key)
         if p.parent == projects_dir and key not in active_keys:
             del state["projects"][key]
 
     save_state(state_path, state)
-
-    current_agents = current_repo / "AGENTS.md"
-    current_bytes = current_agents.stat().st_size if current_agents.is_file() else 0
-    warnings = []
-    if current_bytes > SIZE_WARN_BYTES:
-        warnings.append(
-            f"Current project's AGENTS.md is {current_bytes} bytes, exceeding the {SIZE_WARN_BYTES}-byte cap."
-        )
 
     print(
         json.dumps(
@@ -501,8 +401,6 @@ def cmd_record(args: argparse.Namespace) -> int:
                 "recorded_master": recorded_master,
                 "recorded_projects": recorded_projects,
                 "skipped_projects": sorted(skipped),
-                "current_project_bytes": current_bytes,
-                "warnings": warnings,
             },
             indent=2,
         )
@@ -511,14 +409,15 @@ def cmd_record(args: argparse.Namespace) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(description="Deterministic scanner and state tracker for sync-agents-md.")
+    parser = argparse.ArgumentParser(
+        description="Deterministic scanner and state tracker for centralize-agents-md."
+    )
     sub = parser.add_subparsers(dest="command", required=True)
 
     for name in ("scan", "record"):
         p = sub.add_parser(name)
-        p.add_argument("--cwd", default=".", help="Working directory inside the target git project (default: .)")
+        p.add_argument("--cwd", default=".", help="Parent folder holding all projects (default: .)")
         p.add_argument("--master", default=None, help="Path to the master repo (or its directives/AGENTS.md)")
-        p.add_argument("--projects-dir", default=None, help="Parent folder holding sibling projects")
         p.add_argument("--state", default=str(DEFAULT_STATE_PATH), help="State JSON path")
         if name == "record":
             p.add_argument(

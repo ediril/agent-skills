@@ -1,7 +1,7 @@
 {
   "name": "emd",
-  "version": "0.36.1",
-  "description": "Personal agent skills: sync shared AGENTS.md directives across projects, run multi-model adversarial reviews, draft project posts, and stress-test business ideas for the AI era.",
+  "version": "0.39.1",
+  "description": "Personal agent skills: centralize and sync shared AGENTS.md directives across projects, run multi-model adversarial reviews, draft project posts, and stress-test business ideas for the AI era.",
   "author": {
     "name": "Emrah Diril"
   },
@@ -11,6 +11,7 @@
     "agents-md",
     "directives",
     "sync",
+    "centralize",
     "code-review",
     "interrogate",
     "project-posts",
@@ -19,7 +20,7 @@
   "skills": "./skills/",
   "interface": {
     "displayName": "emd",
-    "shortDescription": "Directive sync, multi-model review, project posts, and AI business viability",
+    "shortDescription": "AGENTS.md sync, multi-model review, project posts, and AI business viability",
     "developerName": "Emrah Diril",
     "category": "Developer Tools",
     "capabilities": [
@@ -28,7 +29,7 @@
       "Write"
     ],
     "defaultPrompt": [
-      "Sync the shared directives across my projects.",
+      "Sync shared directives into this project's AGENTS.md.",
       "Interrogate the current change.",
       "Evaluate this business idea for the AI era."
     ]

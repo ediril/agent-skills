@@ -8,12 +8,13 @@
     {
       "name": "emd",
       "source": "./plugins/emd",
-      "description": "Personal agent skills: sync shared AGENTS.md directives across projects, run multi-model adversarial reviews, draft project posts, and stress-test business ideas for the AI era.",
+      "description": "Personal agent skills: centralize and sync shared AGENTS.md directives across projects, run multi-model adversarial reviews, draft project posts, and stress-test business ideas for the AI era.",
       "homepage": "https://github.com/ediril/agent-skills",
       "keywords": [
         "agents-md",
         "directives",
         "sync",
+        "centralize",
         "code-review",
         "interrogate",
         "project-posts",
