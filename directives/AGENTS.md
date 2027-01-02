@@ -1,6 +1,19 @@
 # Shared directives
 
-Last sync: 2026-11-20 00:20
+Last sync: 2027-01-02 01:45 -0500
+
+## Workflow
+
+1. Pick an item to tackle; trace prior history and characterize the baseline.
+2. Draft a plan and review it yourself (`PLANNING.md`, when present) to confirm
+   it fits the project's principles, history, and boundaries.
+3. Present the plan plainly and get user approval before architecture or scope
+   changes.
+4. Implement the change and tests (`## Testing`).
+5. Review and live-verify the implementation yourself (`REVIEW.md`, when
+   present) and run all test suites (`## Testing`).
+6. Reconcile records (`TODO.md`, `CHANGELOG.md`, `decisions/`) and report
+   results with a ready-to-paste commit message.
 
 ## Design And Implementation
 
@@ -11,32 +24,14 @@ Last sync: 2026-11-20 00:20
   differences.
 - Don't keep backwards compatibility (old formats, aliases, shims) when changing
   something unless explicitly asked to.
-- Before suggesting, changing or removing a mechanism, trace where it came from
-  (git history including unmerged and abandoned branches, session transcripts,
-  `CHANGELOG.md`, `decisions/`, `TODO.md`, and any research notes): why it was
-  added, what it replaced, what was agreed and what was tried and dropped around
-  it. Bring what was found with the suggestion, so it never repeats a past
-  mistake, reverses an agreement or returns to something already moved away from.
-- Before architecture edits, agree on the milestone's behavior, representation,
-  owners, affected entry paths and checks. Walk a concrete example through the
-  full processing flow, including missing, ambiguous and revised inputs.
-  Distinguish implemented behavior, planned behavior and what can be tested.
-  When `PLANNING.md` is present, apply its pre-proposal design checks
-  proportionate to the change before presenting a plan.
-- Explain designs and representation changes in plain language, in enough
-  detail for the user to judge the direction without reading code: the
-  mechanism being changed, assumptions, supporting evidence, what is
-  intentionally not changing, and risks of drift (such as a storage detail or a
-  diagnostic turning into logic). Naming a theory or pattern does not justify a
-  design.
+- Before proposing a plan or non-trivial design, apply `PLANNING.md` (when
+  present) proportionate to the change: ground proposals in history, test risky
+  hypotheses in isolation, disclose approximations, walk a concrete example
+  end-to-end, and explain the design plainly.
 - Before asking the user to decide a mechanism, look up how established
   projects, standards and documentation handle it (sources, not memory) and
   follow them unless evidence says otherwise; bring their answer, with
   references, rather than the open question.
-- Check a proposed fix's claim before changing the system: measure it, or test
-  the mechanism in isolation (a focused test or small script), and report the
-  result with the proposal. An unchecked expectation is a hypothesis, and must
-  be labelled as one. Never make speculative fixes.
 - Discuss before proceeding, rather than resolving it silently and building
   on: new mechanisms, changed architectural assumptions, design and scope
   changes, blockers, and substituting a narrower mechanism. Handle routine
@@ -104,32 +99,16 @@ Last sync: 2026-11-20 00:20
 - When a display reads badly, fix how it reads, not what it computes, unless
   the user says the numbers are wrong. Before changing a calculation, run it on
   a copy of the real data and check the numbers by hand.
-- When an audit or review finds issues, attend to every one, not a short-list of
-  the top few: keep the complete list with an action and status per item
-  (fix, test, document, or accepted with its reason), and work through all of it.
-  Never close an item because it belongs to a component outside the current
-  scope, and never shrink coverage by excluding modules: extend the scope and
-  work it. "Accepted" is only for agreed decisions or guidance statements;
-  report how many items were fixed, tested and accepted.
-- Review every change before calling it done, not as a separate cleanup pass:
-  read the new code for bugs, edge cases and stale assumptions, and check its
-  surroundings and the code it affects directly or indirectly for omissions,
-  side effects, duplicated decisions, unnecessary complexity and unclear names
-  or control flow. When `REVIEW.md` is present, apply its post-change review
-  lenses and finding-handling rules proportionate to the change before
-  reporting results. Fix what is behavior- and architecture-preserving; record
-  questionable mechanisms for discussion rather than changing them during
-  cleanup. This review is the agent's own; do not spawn a reviewer for it. A
-  multi-model review is the `code-interrogate` skill, run only when the user
-  asks for it.
+- Review every change yourself before calling it done—never spawn a reviewer or
+  defer review to a cleanup pass. When `REVIEW.md` is present, apply its
+  post-change review lenses and finding-handling rules proportionate to the
+  change before reporting results. Use the `code-interrogate` skill for
+  multi-model adversarial reviews, only when the user asks for it.
 - Before calling UI or interaction work done, drive the real interactions in
   the app (in a browser, for a web UI) while watching for errors, with a
   browser test for a new interaction where the project has browser tests, and
   say in the report what was exercised. A screenshot only shows that the happy
   path renders.
-- A class or module over 1,000 lines is a prompt to evaluate it, not a limit: if
-  it is legitimate, with no major code smell or tech debt, it stays and can keep
-  growing.
 - Keep component responsibilities and design explanations in READMEs, with
   concise API docstrings and useful implementation comments in code.
 
@@ -140,10 +119,8 @@ Last sync: 2026-11-20 00:20
   the conversation summary.
 - This file holds the working directives. When the user gives a durable
   directive, preference or correction, record it here, or in a decision note
-  when it makes a substantial architectural choice.
-- Antigravity, Claude Code, and Codex all read this file directly. Keep no
-  directives, and no copy of this file, in Claude's memory folder
-  (`~/.claude/projects/<this project>/memory/`); auto memory stays off.
+  when it makes a substantial architectural choice. Never store directives in
+  hidden tool-specific memory.
 - Do a single line of work yourself, in the main checkout, where the user can
   see it; delegate only independent work that runs in parallel. The user
   cannot see what a subagent does. Use a separate worktree only for work that
@@ -161,8 +138,6 @@ Last sync: 2026-11-20 00:20
   regressions and unexpectedly long investigations promptly: what happened,
   what it may mean and the proposed next action. Consult the user before another
   architecture round; test-progress updates alone are insufficient.
-- For newly discovered issues, inspect history and report the likely origin:
-  new regression, exposed older defect or inconclusive history.
 - Answer from the code, history and documents, checked when answering, never
   from memory or a guess; when something cannot be checked, say so.
 - Report evidence precisely, at the level it was reached: a unit, a subsystem

@@ -1,13 +1,21 @@
 # Post-Change Review (`REVIEW.md`)
 
-Last sync: 2027-01-02 00:30 -0500
+Last sync: 2027-01-02 01:45 -0500
+
+**Workflow scope:** Post-implementation review and live debugging — used **after
+writing code and tests, before reporting a non-trivial fix, mechanism change,
+or milestone as done**.
+**What belongs here:** Generic, project-agnostic checks for catching code that
+passes tests yet fails to work as intended (end-to-end execution traces, live
+activation, raw artifacts/cost, cross-scenario ripple effects, code quality,
+and finding handling). Keep pre-proposal design checks in `PLANNING.md`,
+ongoing coding/testing rules in `AGENTS.md`, and project-specific rules in
+`decisions/`.
 
 Unit tests verify what we already anticipated; they do **not** necessarily catch
-code that doesn't work as intended. **Before reporting a non-trivial fix,
-mechanism change, or milestone as done, review it yourself using the lenses
-below.** Scale depth to the risk of the change — use engineering judgment, not
-checkbox theater. Use the `code-interrogate` skill for thorough adversarial
-reviews.
+code that doesn't work as intended. Scale depth to the risk of the change — use
+engineering judgment, not checkbox theater. Use the `code-interrogate` skill
+for thorough adversarial reviews.
 
 ## Lenses
 

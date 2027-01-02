@@ -13,8 +13,8 @@ and install method:
 
 | Skill | What it does |
 | --- | --- |
-| `sync-agents-md` | Pulls shared directive files (`AGENTS.md`, `PLANNING.md`, `REVIEW.md`) from the central `directives/` folder into the current git project (creating or updating them) without touching sibling repos or blank opt-out files. |
-| `centralize-agents-md` | Run from inside this repo (`agent-skills/`): scans sibling projects' directive files (`AGENTS.md`, `PLANNING.md`, `REVIEW.md`, plus any extra paths you confirm) and merges shared additions and refinements into `directives/*.md`, skipping unchanged files via git blob hashes. |
+| `sync-agents-md` | Pulls shared directive files (`AGENTS.md`, `PLANNING.md`, `REVIEW.md`) from the central `directives/` folder into the current git project (creating or updating them) without touching sibling repos, remembering declined optional files in `~/.ediril-agent-skills/sync-state.json`. |
+| `centralize-agents-md` | Run from inside this repo (`agent-skills/`): scans sibling projects' directive files (`AGENTS.md`, `PLANNING.md`, `REVIEW.md`, plus any extra paths you confirm), merges shared changes into `directives/*.md`, and surfaces removals and cross-file duplicates for pruning while skipping unchanged files via git blob hashes. |
 | `code-interrogate` | Has reviewers on different models try to break a change, and reports only the findings that a run proves. Runs only when you ask for it. |
 | `project-posts` | Scans one project or a folder of projects for recent work worth sharing, and drafts short posts for X, Threads, Substack Notes, or LinkedIn. |
 | `biz-ai-viability` | Stress-tests business, SaaS, and digital product ideas against AI-era economics, returning a two-axis verdict, re-engineering options, a distribution play, and a kill test. |
@@ -77,11 +77,12 @@ projects/
   project** (including a brand-new `git init` repo) and invoke
   `sync-agents-md`. It reads `../agent-skills/directives/*.md` read-only,
   creates or updates only the current project's `AGENTS.md`, `PLANNING.md`,
-  and `REVIEW.md` (respecting fit, blank opt-out files, and past removals,
-  without touching project-specific lines or sibling repos), folds any stray
-  in-repo instruction files (`CLAUDE.md`, `GEMINI.md`, `.cursorrules`, etc.)
-  into `AGENTS.md` after approval, and warns if `AGENTS.md` exceeds 24,000
-  bytes.
+  and `REVIEW.md` (respecting fit, declined optional files recorded in
+  `~/.ediril-agent-skills/sync-state.json` via `scripts/opt_out.py`, and past
+  removals, without touching project-specific lines or sibling repos), folds
+  any stray in-repo instruction files (`CLAUDE.md`, `GEMINI.md`,
+  `.cursorrules`, etc.) into `AGENTS.md` after approval, and warns if
+  `AGENTS.md` exceeds 24,000 bytes.
 - **`centralize-agents-md` (all projects → master):** Run periodically from
   inside this repo (`agent-skills/`). Its bundled Python 3 helper
   (`scripts/sync_state.py`, stdlib-only) scans sibling projects in the parent
@@ -89,25 +90,26 @@ projects/
   `~/.ediril-agent-skills/sync-state.json`) for every managed file in
   `directives/*.md`, confirms the project list with you, skips unchanged
   files via git blob hashes, and produces exact unified diffs for changed
-  ones. It merges shared additions and refinements into `directives/*.md`
-  after approval and never modifies any other project.
+  ones. It merges shared changes into `directives/*.md`, surfaces directive
+  removals and cross-file duplicates for pruning after approval, and never
+  modifies any other project.
 
-### Optional companion files & pruning the central docs
+### Optional companion files & pruning
 
 Companion files such as `PLANNING.md` (pre-proposal plan review) and
 `REVIEW.md` (post-change review lenses) are especially useful on complex
-projects, but **optional per project**. A project can opt out simply by not
-having the file, deleting it, or leaving it blank.
+projects, but **optional per project**. When you decline an optional file
+during `sync-agents-md`, the opt-out is recorded for that repo in
+`~/.ediril-agent-skills/sync-state.json` (`declined_files`) so future syncs
+won't ask again—with no blank placeholder files in your repos.
 
-Because a missing, deleted, or blank file (or a dropped rule) in one project
-usually means *"this project doesn't need it"* rather than *"delete it
-everywhere"*, `centralize-agents-md` **never deletes central master files or
-drops directives from `directives/*.md`** based on project-side removals or
-blank files. To keep the central docs lean and prune directives you truly no
-longer want anywhere, **review and edit `directives/*.md` directly by hand
-periodically** (a human pass in `agent-skills`). Once you remove an obsolete
-directive from `directives/*.md` and commit it, future `sync-agents-md` runs
-can offer to remove it from individual projects.
+`centralize-agents-md` never deletes an entire master file from
+`directives/` just because simpler projects omit or opt out of it, but it
+actively handles pruning inside the central docs: it surfaces individual
+directive removals/condensations from changed projects as short decisions and
+flags cross-file duplicates or bloat across `directives/*.md` before Confirm.
+Once a directive is pruned from `directives/*.md` and committed, future
+`sync-agents-md` runs offer to remove it from individual projects too.
 
 ## Running code-interrogate
 

@@ -2,6 +2,26 @@
 
 Major version 0 started on 2026-11-19.
 
+## 0.44.3 (2027-01-02)
+
+- Replaced blank-file opt-outs with per-repo `declined_files` tracking in
+  `~/.ediril-agent-skills/sync-state.json` via a new stdlib-only helper
+  `plugins/emd/skills/sync-agents-md/scripts/opt_out.py` (`list`, `add`,
+  `remove`), so `sync-agents-md` remembers declined optional files
+  (`PLANNING.md`, `REVIEW.md`) without creating empty files in repos.
+- Restored skill-driven pruning in `centralize-agents-md`: whole master files
+  stay protected from per-project opt-outs, while individual directive
+  removals/condensations from changed projects are surfaced as 1-line
+  decisions and `directives/*.md` is checked for cross-file duplicates and
+  bloat before Confirm.
+- Deduplicated `directives/AGENTS.md` against `directives/PLANNING.md` and
+  `directives/REVIEW.md` (adding a top-of-file `## Workflow` block pointing to
+  both, dropping duplicated paragraphs and the old Claude memory note), and
+  added the `Workflow scope` / `What belongs here` header to
+  `directives/REVIEW.md`.
+- Updated `README.md` to reflect `sync-state.json` opt-outs and skill-driven
+  pruning.
+
 ## 0.44.2 (2027-01-02)
 
 - Seeded `directives/PLANNING.md` from `million-minds/PLANNING.md` and added

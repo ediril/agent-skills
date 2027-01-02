@@ -1,17 +1,18 @@
 ---
 name: centralize-agents-md
 description: >-
-  Collect shared, project-agnostic additions and refinements across sibling
-  projects' directive files (every *.md master in directives/, such as
-  AGENTS.md, PLANNING.md, and REVIEW.md, from the parent folder plus any extra
-  paths you specify) and merge them into this repo's central master files,
-  without modifying any individual project or propagating project-side
-  deletions/blank opt-outs to the central masters. Tracks per-project git blob
-  hashes in ~/.ediril-agent-skills/sync-state.json via scripts/sync_state.py
-  so unchanged files are skipped deterministically. Run from inside the master
-  repo holding directives/*.md (e.g. agent-skills). Use for "centralize
-  AGENTS.md", "centralize PLANNING.md", "centralize REVIEW.md", "centralize
-  directives", or "collect shared directives".
+  Collect shared, project-agnostic directive changes across sibling projects'
+  directive files (every *.md master in directives/, such as AGENTS.md,
+  PLANNING.md, and REVIEW.md, from the parent folder plus any extra paths you
+  specify) and merge them into this repo's central master files, without
+  modifying any individual project. Tracks per-project git blob hashes in
+  ~/.ediril-agent-skills/sync-state.json via scripts/sync_state.py so
+  unchanged files are skipped deterministically, protects central files from
+  per-project opt-outs, and surfaces directive removals and cross-file
+  duplicates for pruning. Run from inside the master repo holding
+  directives/*.md (e.g. agent-skills). Use for "centralize AGENTS.md",
+  "centralize PLANNING.md", "centralize REVIEW.md", "centralize directives",
+  or "collect shared directives".
 ---
 
 # Centralize AGENTS.md (and companion directive files)
@@ -86,11 +87,12 @@ Last sync: 2027-01-02 00:30 -0500
 Do **not** present walls of text, long recaps of every scanned repo, or
 multi-sentence verbatim quotes before the user asks for them:
 
-- When items need a decision (project-tailored edits, borderline additions,
-  or conflicts), ask **at most 2–3 crisp decisions at a time**—one short line
-  per item stating the gist, file, and source project, using an interactive
-  multiple-choice tool when available (e.g., *Adopt in master* / *Keep local*
-  / *Skip*). Quote exact wording only when two versions directly contradict
+- When items need a decision (directive removals, project-tailored edits,
+  borderline additions, conflicts, or pruning candidates), ask **at most 2–3
+  crisp decisions at a time**—one short line per item stating the gist, file,
+  and source project, using an interactive multiple-choice tool when
+  available (e.g., *Adopt in master* / *Prune from master* / *Keep local* /
+  *Skip*). Quote exact wording only when two versions directly contradict
   each other or the user asks.
 - Save the summary for [2. Confirm](#2-confirm), keeping it to one short
   line (5–10 words) per master change plus a one-line count of unchanged
@@ -121,17 +123,13 @@ Use the confirmed `scan` JSON output so you only read what actually changed:
 
 1. **Skip every project and file with `status: "unchanged"`**—its blob hash
    matches the last centralization, so do not read it.
-2. **Never propagate project-side deletions or blank opt-outs to the central
-   masters.** Companion files like `PLANNING.md` and `REVIEW.md` (and
-   individual directives) are optional per project:
-   - A project that omits a file, deletes it (`status: "removed"`), leaves it
-     blank (`blank: true`, empty, whitespace-only, or a short opt-out stub),
-     or deletes individual directives inside its copy is opting out locally.
-   - **Never** remove or empty a central master file or drop a directive from
-     `directives/*.md` based on a project deleting or blanking it. Pruning
-     central docs is done only by a human directly reviewing and editing
-     `directives/*.md`.
-3. For each non-blank project file with `status: "changed"` or `"new"`:
+2. **Protect whole companion files from per-project opt-outs.** Companion
+   files like `PLANNING.md` and `REVIEW.md` are optional per project: a
+   project omitting a file, declining it (`declined_files`), or deleting the
+   whole file (`status: "removed"`) is a local opt-out—never delete a central
+   master file `directives/<FILE>` based on one project omitting or removing
+   it (drop an entire master file only if the user explicitly asks).
+3. For each project file with `status: "changed"` or `"new"`:
    - If `diff_mode` is `"exact_blob_diff"`, read the unified `diff` included
      in the scan output.
    - If `diff_mode` is `"compare_against_master"`, read that file and compare
@@ -141,21 +139,27 @@ Use the confirmed `scan` JSON output so you only read what actually changed:
      `git -C <project> diff HEAD -- <FILE>` (ignoring commits that only
      applied a previous sync).
    - Ignore hunks that merely pulled wording already identical to the master
-     (from prior `sync-agents-md` runs), and ignore deleted lines/sections
-     (local opt-outs).
+     (from prior `sync-agents-md` runs).
    - Note uncommitted (`dirty: true`) edits briefly in Confirm.
 4. Also inspect any master file in `masters` whose `status` is `"changed"`
-   (the user may have edited or pruned `directives/<FILE>` directly).
+   (the user may have edited `directives/<FILE>` directly).
 5. Skip project-specific items. Sort shared changes per managed file:
    - **Added:** clear, project-agnostic addition → queue for that master
      (reworded neutrally if needed). Borderline or potentially
      project-specific → ask.
-   - **Edited:** neutral improvement → queue for that master. Tailored to one
-     project → ask (adopt in master or keep local?).
-   - **Deleted / blanked in a project:** ignore as a local opt-out—do not
-     propose dropping from the central master.
+   - **Edited / condensed:** neutral improvement or deduplication → queue for
+     that master. Tailored to one project → ask (adopt in master or keep
+     local?).
+   - **Removed inside an active file:** always ask in 1 short line—prune from
+     central master or keep in master (local removal only)?
    - **Conflicting across projects:** if wording-only, propose the newest; if
      substantive, quote both briefly and ask.
+6. **Pruning check across `directives/*.md`:** Before Confirm, scan the
+   proposed master files for cross-file duplication (e.g., rules repeated
+   between `AGENTS.md` and `PLANNING.md` / `REVIEW.md`), superseded rules, or
+   `directives/AGENTS.md` nearing the 24,000-byte cap, and propose concrete
+   prunes/condensations as short items in Confirm so the central docs stay
+   lean over time.
 
 Ask decisions in small batches (2–3 at a time, 1 line each) before moving to
 Confirm.
@@ -166,10 +170,10 @@ Before writing anything, show a compact change set grouped by master file
 (`directives/AGENTS.md`, `directives/PLANNING.md`, `directives/REVIEW.md`,
 etc.):
 
-- **Added / Edited:** one short line (5–10 words) per item with its source
-  project and target section.
+- **Added / Edited / Pruned:** one short line (5–10 words) per item with its
+  source project (or pruning reason) and target section.
 - **Unchanged / skipped:** one-line summary (counts + names of unchanged
-  projects, any blank/removed local opt-outs ignored, and any `dirty: true`
+  projects, any whole-file local opt-outs ignored, and any `dirty: true`
   warning).
 
 Wait for user approval. If the user wants to defer a project's changes for

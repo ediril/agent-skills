@@ -134,6 +134,7 @@ def load_state(state_path: pathlib.Path) -> dict[str, Any]:
     data.setdefault("masters", {})
     data.setdefault("projects", {})
     data.setdefault("extra_projects", [])
+    data.setdefault("declined_files", {})
     return data
 
 
@@ -265,7 +266,6 @@ def inspect_file_state(
         "exists": True,
         "path": str(file_path),
         "bytes": len(raw),
-        "blank": not text.strip(),
         "blob": blob,
         "dirty": dirty,
     }
@@ -385,6 +385,7 @@ def cmd_scan(args: argparse.Namespace) -> int:
                 "source": source,
                 "is_git": is_git,
                 "status": proj_status,
+                "declined_files": sorted(state.get("declined_files", {}).get(key, [])),
                 "files": files_out,
             }
         )
