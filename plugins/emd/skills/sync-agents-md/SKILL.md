@@ -1,21 +1,21 @@
 ---
 name: sync-agents-md
 description: >-
-  Pull shared, project-agnostic directive files (such as AGENTS.md and
-  REVIEW.md) from your central master directives/ folder into the current git
-  project (creating missing ones or updating existing ones without touching
-  project-specific directives or sibling repos) and consolidate other in-repo
-  instruction files such as CLAUDE.md, GEMINI.md, or .cursorrules into
-  AGENTS.md after approval. Run from inside a git project. Use for "sync
-  AGENTS.md", "sync REVIEW.md", "pull directives", or "consolidate
-  directives".
+  Pull shared, project-agnostic directive files (such as AGENTS.md,
+  PLANNING.md, and REVIEW.md) from your central master directives/ folder into
+  the current git project (creating missing ones that fit, updating existing
+  ones without touching project-specific directives, blank opt-out files, or
+  sibling repos) and consolidate other in-repo instruction files such as
+  CLAUDE.md, GEMINI.md, or .cursorrules into AGENTS.md after approval. Run
+  from inside a git project. Use for "sync AGENTS.md", "sync PLANNING.md",
+  "sync REVIEW.md", "pull directives", or "consolidate directives".
 ---
 
 # Sync AGENTS.md (and companion directive files)
 
 Pull shared, project-agnostic directive files—every `*.md` master file in your
-central `directives/` folder (currently `AGENTS.md` and `REVIEW.md`)—into the
-**current git project**. This skill only runs in the **downstream** direction
+central `directives/` folder (currently `AGENTS.md`, `PLANNING.md`, and
+`REVIEW.md`)—into the **current git project**. This skill only runs in the **downstream** direction
 (master → current project) so it stays fast and focused: it never scans or
 modifies sibling projects and never edits the master files.
 
@@ -33,6 +33,7 @@ projects/
 ├── agent-skills/        # holds directives/*.md (read-only master files)
 │   └── directives/
 │       ├── AGENTS.md
+│       ├── PLANNING.md
 │       └── REVIEW.md
 ├── current-project/     # where you run sync-agents-md (only repo modified)
 └── other-project/       # untouched
@@ -86,20 +87,27 @@ exact wording:
 ## 2. Compare each master file to the current project
 
 Apply the same rules to every managed file `<FILE>` in `directives/*.md`
-(e.g. `AGENTS.md`, `REVIEW.md`):
+(e.g. `AGENTS.md`, `PLANNING.md`, `REVIEW.md`):
 
+- **File exists but is blank/stub in current project:** If
+  `<current_project>/<FILE>` is empty, whitespace-only, or just a brief
+  opt-out comment, treat it as an intentional *"we don't need this here"*
+  opt-out. Leave it alone and note it under left alone—never overwrite it
+  with master content unless the user explicitly asks.
 - **File missing in current project:**
   - If the repo has commits, check `git log -p -- <FILE>`. If `<FILE>`
     previously existed here and was deleted, respect the removal and do not
     re-create it.
   - Otherwise, decide whether `<FILE>` and its directives fit this project
     using its `README.md`, build files, or repo contents (or ask one quick
-    question about project type if the folder is completely blank). For
-    example, `REVIEW.md` fits coding projects; pure docs/config repos may
-    skip it. Propose creating `<FILE>` in the master's sections and order
-    (omitting the master's `Last sync:` line).
-- **File exists in current project:** Compare every shared item in
-  `directives/<FILE>` against `<current_project>/<FILE>` without touching
+    question about project type if the folder is completely blank). Companion
+    files like `PLANNING.md` and `REVIEW.md` are **optional per project**—most
+    useful on complex coding repos and easy to skip on small, simple, or
+    docs-only projects. Present optional companion files clearly in Confirm
+    so the user can opt in or skip them. Propose creating `<FILE>` in the
+    master's sections and order (omitting the master's `Last sync:` line).
+- **File exists with content in current project:** Compare every shared item
+  in `directives/<FILE>` against `<current_project>/<FILE>` without touching
   project-specific items or sections:
   - **Present with the same meaning:** leave alone.
   - **Present with different wording:** check
@@ -112,6 +120,9 @@ Apply the same rules to every managed file `<FILE>` in `directives/*.md`
       and do not re-add it.
     - If it never had it, decide fit fresh from the current project's files.
       Propose adding it if it fits.
+  - **Removed from the central master:** if an item in the current project
+    was explicitly removed from `directives/<FILE>` in its git history (human
+    pruning), propose removing it in Confirm.
   - **Contradicted by a project-specific rule:** quote both briefly and ask
     whether the master holds here or the local exception stands.
 

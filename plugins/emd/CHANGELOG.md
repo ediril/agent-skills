@@ -2,6 +2,22 @@
 
 Major version 0 started on 2026-11-19.
 
+## 0.44.2 (2027-01-02)
+
+- Seeded `directives/PLANNING.md` from `million-minds/PLANNING.md` and added
+  the `PLANNING.md` pointer to `directives/AGENTS.md`.
+- Guarded central `directives/*.md` against accidental deletion from
+  project-side opt-outs: `centralize-agents-md` now never drops central files
+  or directives when an individual project omits, deletes, or blanks them
+  out (and `scripts/sync_state.py` reports `blank: true` for empty/whitespace
+  opt-out files).
+- Updated `sync-agents-md` to respect blank/stub files as intentional local
+  opt-outs (never overwriting them), present optional companion files
+  (`PLANNING.md`, `REVIEW.md`) clearly, and offer to remove directives that a
+  human explicitly pruned from `directives/*.md`.
+- Documented optional companion files, the deletion guard, and periodic human
+  review/pruning of `directives/*.md` in `README.md`.
+
 ## 0.44.1 (2027-01-02)
 
 - Generalized `sync-agents-md`, `centralize-agents-md`, and

@@ -2,7 +2,7 @@
 """Deterministic scanner and state tracker for the centralize-agents-md skill.
 
 Run from inside the master repository (e.g. agent-skills/, which holds
-directives/*.md such as directives/AGENTS.md and directives/REVIEW.md). Scans
+directives/*.md such as AGENTS.md, PLANNING.md, and REVIEW.md). Scans
 sibling projects in the parent folder plus any extra project paths for every
 managed directive file, tracks content-addressed git blob hashes in
 ~/.ediril-agent-skills/sync-state.json so unchanged files are skipped
@@ -265,6 +265,7 @@ def inspect_file_state(
         "exists": True,
         "path": str(file_path),
         "bytes": len(raw),
+        "blank": not text.strip(),
         "blob": blob,
         "dirty": dirty,
     }

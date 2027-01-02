@@ -1,23 +1,25 @@
 ---
 name: centralize-agents-md
 description: >-
-  Collect shared, project-agnostic changes across sibling projects' directive
-  files (every *.md master in directives/, such as AGENTS.md and REVIEW.md,
-  from the parent folder plus any extra paths you specify) and merge them into
-  this repo's central master files, without modifying any individual project.
-  Tracks per-project git blob hashes in ~/.ediril-agent-skills/sync-state.json
-  via scripts/sync_state.py so unchanged files are skipped deterministically.
-  Run from inside the master repo holding directives/*.md (e.g. agent-skills).
-  Use for "centralize AGENTS.md", "centralize REVIEW.md", "centralize
+  Collect shared, project-agnostic additions and refinements across sibling
+  projects' directive files (every *.md master in directives/, such as
+  AGENTS.md, PLANNING.md, and REVIEW.md, from the parent folder plus any extra
+  paths you specify) and merge them into this repo's central master files,
+  without modifying any individual project or propagating project-side
+  deletions/blank opt-outs to the central masters. Tracks per-project git blob
+  hashes in ~/.ediril-agent-skills/sync-state.json via scripts/sync_state.py
+  so unchanged files are skipped deterministically. Run from inside the master
+  repo holding directives/*.md (e.g. agent-skills). Use for "centralize
+  AGENTS.md", "centralize PLANNING.md", "centralize REVIEW.md", "centralize
   directives", or "collect shared directives".
 ---
 
 # Centralize AGENTS.md (and companion directive files)
 
-Collect changes to **shared, project-agnostic** directives across your
-projects and merge them into this repository's central master files
-(`directives/*.md`, currently `directives/AGENTS.md` and
-`directives/REVIEW.md`).
+Collect additions and refinements to **shared, project-agnostic** directives
+across your projects and merge them into this repository's central master
+files (`directives/*.md`, currently `directives/AGENTS.md`,
+`directives/PLANNING.md`, and `directives/REVIEW.md`).
 
 This skill only runs in the **upstream** direction (all projects → master):
 it reads other projects read-only and only modifies `directives/*.md` in the
@@ -35,6 +37,7 @@ projects/
 ├── agent-skills/       # run centralize-agents-md here (only repo modified)
 │   └── directives/
 │       ├── AGENTS.md
+│       ├── PLANNING.md
 │       └── REVIEW.md
 ├── project-a/          # read-only
 └── project-b/          # read-only
@@ -83,8 +86,8 @@ Last sync: 2027-01-02 00:30 -0500
 Do **not** present walls of text, long recaps of every scanned repo, or
 multi-sentence verbatim quotes before the user asks for them:
 
-- When items need a decision (deletions, project-tailored edits, or
-  conflicts), ask **at most 2–3 crisp decisions at a time**—one short line
+- When items need a decision (project-tailored edits, borderline additions,
+  or conflicts), ask **at most 2–3 crisp decisions at a time**—one short line
   per item stating the gist, file, and source project, using an interactive
   multiple-choice tool when available (e.g., *Adopt in master* / *Keep local*
   / *Skip*). Quote exact wording only when two versions directly contradict
@@ -117,10 +120,18 @@ multi-sentence verbatim quotes before the user asks for them:
 Use the confirmed `scan` JSON output so you only read what actually changed:
 
 1. **Skip every project and file with `status: "unchanged"`**—its blob hash
-   matches the last centralization, so do not read it. A project that simply
-   doesn't have a companion file (such as `REVIEW.md`) yet is omitted from
-   that file's scan and is not treated as a deletion.
-2. For each project file with `status: "changed"`, `"new"`, or `"removed"`:
+   matches the last centralization, so do not read it.
+2. **Never propagate project-side deletions or blank opt-outs to the central
+   masters.** Companion files like `PLANNING.md` and `REVIEW.md` (and
+   individual directives) are optional per project:
+   - A project that omits a file, deletes it (`status: "removed"`), leaves it
+     blank (`blank: true`, empty, whitespace-only, or a short opt-out stub),
+     or deletes individual directives inside its copy is opting out locally.
+   - **Never** remove or empty a central master file or drop a directive from
+     `directives/*.md` based on a project deleting or blanking it. Pruning
+     central docs is done only by a human directly reviewing and editing
+     `directives/*.md`.
+3. For each non-blank project file with `status: "changed"` or `"new"`:
    - If `diff_mode` is `"exact_blob_diff"`, read the unified `diff` included
      in the scan output.
    - If `diff_mode` is `"compare_against_master"`, read that file and compare
@@ -129,21 +140,20 @@ Use the confirmed `scan` JSON output so you only read what actually changed:
      `git -C <project> log --since="<last_sync>" -p -- <FILE>` and
      `git -C <project> diff HEAD -- <FILE>` (ignoring commits that only
      applied a previous sync).
-   - If `status` is `"removed"` (the file was previously tracked in that
-     project and deleted), treat it as a local removal unless the user asks
-     to drop the master file altogether.
    - Ignore hunks that merely pulled wording already identical to the master
-     (from prior `sync-agents-md` runs).
+     (from prior `sync-agents-md` runs), and ignore deleted lines/sections
+     (local opt-outs).
    - Note uncommitted (`dirty: true`) edits briefly in Confirm.
-3. Also inspect any master file in `masters` whose `status` is `"changed"`
-   (the user may have edited `directives/<FILE>` directly).
-4. Skip project-specific items. Sort shared changes per managed file:
+4. Also inspect any master file in `masters` whose `status` is `"changed"`
+   (the user may have edited or pruned `directives/<FILE>` directly).
+5. Skip project-specific items. Sort shared changes per managed file:
    - **Added:** clear, project-agnostic addition → queue for that master
      (reworded neutrally if needed). Borderline or potentially
      project-specific → ask.
    - **Edited:** neutral improvement → queue for that master. Tailored to one
      project → ask (adopt in master or keep local?).
-   - **Deleted:** always ask (drop from master or keep local removal?).
+   - **Deleted / blanked in a project:** ignore as a local opt-out—do not
+     propose dropping from the central master.
    - **Conflicting across projects:** if wording-only, propose the newest; if
      substantive, quote both briefly and ask.
 
@@ -153,12 +163,14 @@ Confirm.
 ## 2. Confirm
 
 Before writing anything, show a compact change set grouped by master file
-(`directives/AGENTS.md`, `directives/REVIEW.md`, etc.):
+(`directives/AGENTS.md`, `directives/PLANNING.md`, `directives/REVIEW.md`,
+etc.):
 
-- **Added / Edited / Removed:** one short line (5–10 words) per item with
-  its source project and target section.
+- **Added / Edited:** one short line (5–10 words) per item with its source
+  project and target section.
 - **Unchanged / skipped:** one-line summary (counts + names of unchanged
-  projects, and any `dirty: true` warning).
+  projects, any blank/removed local opt-outs ignored, and any `dirty: true`
+  warning).
 
 Wait for user approval. If the user wants to defer a project's changes for
 later, note it for `--skip-project`.

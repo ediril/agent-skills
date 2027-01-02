@@ -13,8 +13,8 @@ and install method:
 
 | Skill | What it does |
 | --- | --- |
-| `sync-agents-md` | Pulls shared directive files (`AGENTS.md`, `REVIEW.md`) from the central `directives/` folder into the current git project (creating or updating them) without touching sibling repos. |
-| `centralize-agents-md` | Run from inside this repo (`agent-skills/`): scans sibling projects' directive files (`AGENTS.md`, `REVIEW.md`, plus any extra paths you confirm) and merges shared changes into `directives/*.md`, skipping unchanged files via git blob hashes. |
+| `sync-agents-md` | Pulls shared directive files (`AGENTS.md`, `PLANNING.md`, `REVIEW.md`) from the central `directives/` folder into the current git project (creating or updating them) without touching sibling repos or blank opt-out files. |
+| `centralize-agents-md` | Run from inside this repo (`agent-skills/`): scans sibling projects' directive files (`AGENTS.md`, `PLANNING.md`, `REVIEW.md`, plus any extra paths you confirm) and merges shared additions and refinements into `directives/*.md`, skipping unchanged files via git blob hashes. |
 | `code-interrogate` | Has reviewers on different models try to break a change, and reports only the findings that a run proves. Runs only when you ask for it. |
 | `project-posts` | Scans one project or a folder of projects for recent work worth sharing, and drafts short posts for X, Threads, Substack Notes, or LinkedIn. |
 | `biz-ai-viability` | Stress-tests business, SaaS, and digital product ideas against AI-era economics, returning a two-axis verdict, re-engineering options, a distribution play, and a kill test. |
@@ -58,13 +58,13 @@ codex plugin add emd@ediril-skills
 To try a plugin in Claude Code without installing it, load it for one
 session: `claude --plugin-dir <path to agent-skills>/plugins/emd`.
 
-## Syncing and centralizing `AGENTS.md` and `REVIEW.md`
+## Syncing and centralizing `AGENTS.md`, `PLANNING.md`, and `REVIEW.md`
 
 Both skills manage every `*.md` master file in `directives/` (currently
-`directives/AGENTS.md` and `directives/REVIEW.md`). Both run inside a git
-repository and only ever modify the repo you run them in. They assume your
-projects sit side by side under one parent folder, together with your clone
-of this repo:
+`directives/AGENTS.md`, `directives/PLANNING.md`, and `directives/REVIEW.md`).
+Both run inside a git repository and only ever modify the repo you run them
+in. They assume your projects sit side by side under one parent folder,
+together with your clone of this repo:
 
 ```text
 projects/
@@ -76,11 +76,12 @@ projects/
 - **`sync-agents-md` (master → current project):** Start inside any **git
   project** (including a brand-new `git init` repo) and invoke
   `sync-agents-md`. It reads `../agent-skills/directives/*.md` read-only,
-  creates or updates only the current project's `AGENTS.md` and `REVIEW.md`
-  (respecting fit and past removals, without touching project-specific lines
-  or sibling repos), folds any stray in-repo instruction files (`CLAUDE.md`,
-  `GEMINI.md`, `.cursorrules`, etc.) into `AGENTS.md` after approval, and
-  warns if `AGENTS.md` exceeds 24,000 bytes.
+  creates or updates only the current project's `AGENTS.md`, `PLANNING.md`,
+  and `REVIEW.md` (respecting fit, blank opt-out files, and past removals,
+  without touching project-specific lines or sibling repos), folds any stray
+  in-repo instruction files (`CLAUDE.md`, `GEMINI.md`, `.cursorrules`, etc.)
+  into `AGENTS.md` after approval, and warns if `AGENTS.md` exceeds 24,000
+  bytes.
 - **`centralize-agents-md` (all projects → master):** Run periodically from
   inside this repo (`agent-skills/`). Its bundled Python 3 helper
   (`scripts/sync_state.py`, stdlib-only) scans sibling projects in the parent
@@ -88,8 +89,25 @@ projects/
   `~/.ediril-agent-skills/sync-state.json`) for every managed file in
   `directives/*.md`, confirms the project list with you, skips unchanged
   files via git blob hashes, and produces exact unified diffs for changed
-  ones. It merges shared changes into `directives/*.md` after approval and
-  never modifies any other project.
+  ones. It merges shared additions and refinements into `directives/*.md`
+  after approval and never modifies any other project.
+
+### Optional companion files & pruning the central docs
+
+Companion files such as `PLANNING.md` (pre-proposal plan review) and
+`REVIEW.md` (post-change review lenses) are especially useful on complex
+projects, but **optional per project**. A project can opt out simply by not
+having the file, deleting it, or leaving it blank.
+
+Because a missing, deleted, or blank file (or a dropped rule) in one project
+usually means *"this project doesn't need it"* rather than *"delete it
+everywhere"*, `centralize-agents-md` **never deletes central master files or
+drops directives from `directives/*.md`** based on project-side removals or
+blank files. To keep the central docs lean and prune directives you truly no
+longer want anywhere, **review and edit `directives/*.md` directly by hand
+periodically** (a human pass in `agent-skills`). Once you remove an obsolete
+directive from `directives/*.md` and commit it, future `sync-agents-md` runs
+can offer to remove it from individual projects.
 
 ## Running code-interrogate
 
@@ -159,5 +177,5 @@ each major version.
   `.antigravity-plugin/`, `.claude-plugin/`, and `.codex-plugin/`, and its
   skills in `skills/`.
 - `directives/`: the central master copies of shared directive files
-  (`AGENTS.md`, `REVIEW.md`), which `centralize-agents-md` updates and
-  `sync-agents-md` reads.
+  (`AGENTS.md`, `PLANNING.md`, `REVIEW.md`), which `centralize-agents-md`
+  updates and `sync-agents-md` reads.

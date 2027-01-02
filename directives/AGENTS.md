@@ -21,6 +21,8 @@ Last sync: 2026-11-20 00:20
   owners, affected entry paths and checks. Walk a concrete example through the
   full processing flow, including missing, ambiguous and revised inputs.
   Distinguish implemented behavior, planned behavior and what can be tested.
+  When `PLANNING.md` is present, apply its pre-proposal design checks
+  proportionate to the change before presenting a plan.
 - Explain designs and representation changes in plain language, in enough
   detail for the user to judge the direction without reading code: the
   mechanism being changed, assumptions, supporting evidence, what is
