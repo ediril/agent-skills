@@ -188,6 +188,7 @@
   or `~/.gemini/config/skills`.
 - A skill adapted from another project keeps that project's license file
   next to it and a Credits line naming the source.
-- `directives/AGENTS.md` is the master copy of the shared directives, which
-  `centralize-agents-md` updates and `sync-agents-md` reads. It is not this
-  repo's own instruction file; this file is.
+- `directives/` holds the central master copies of shared directive files
+  (`AGENTS.md`, `REVIEW.md`), which `centralize-agents-md` updates and
+  `sync-agents-md` reads. It is not this repo's own instruction file; this
+  file is.

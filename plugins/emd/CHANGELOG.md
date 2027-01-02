@@ -2,6 +2,17 @@
 
 Major version 0 started on 2026-11-19.
 
+## 0.44.1 (2027-01-02)
+
+- Generalized `sync-agents-md`, `centralize-agents-md`, and
+  `scripts/sync_state.py` to manage every `*.md` master file in `directives/`
+  (starting with `directives/AGENTS.md` and `directives/REVIEW.md`), keeping
+  existing skill names and per-file git blob hash tracking in
+  `~/.ediril-agent-skills/sync-state.json`.
+- Seeded `directives/REVIEW.md` from `million-minds/REVIEW.md` (with neutral
+  wording and a `code-interrogate` reference) and added the `REVIEW.md`
+  pointer to `directives/AGENTS.md`.
+
 ## 0.39.2 (2026-12-28)
 
 - Updated `centralize-agents-md` and `scripts/sync_state.py` to run from

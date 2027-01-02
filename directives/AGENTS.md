@@ -113,7 +113,9 @@ Last sync: 2026-11-20 00:20
   read the new code for bugs, edge cases and stale assumptions, and check its
   surroundings and the code it affects directly or indirectly for omissions,
   side effects, duplicated decisions, unnecessary complexity and unclear names
-  or control flow. Fix what is behavior- and architecture-preserving; record
+  or control flow. When `REVIEW.md` is present, apply its post-change review
+  lenses and finding-handling rules proportionate to the change before
+  reporting results. Fix what is behavior- and architecture-preserving; record
   questionable mechanisms for discussion rather than changing them during
   cleanup. This review is the agent's own; do not spawn a reviewer for it. A
   multi-model review is the `code-interrogate` skill, run only when the user
